@@ -12,8 +12,13 @@ Tags: **[FE]** frontend, **[BE]** backend, **[DB]** database, **[Ops]** infra. I
 - [ ] **[FE]** Redesign remaining pages (friends, profile, map) to the orange/green style used on landing/login/events.
 
 ## Quality and safety
+<<<<<<< HEAD
 - [x] **[FE]** Delete the duplicate `src/services/api.js`; keep `src/lib/api.js`.
 - [x] **[FE]** Read the API base URL from `NEXT_PUBLIC_API_BASE_URL` everywhere.
+=======
+- [ ] **[FE]** Delete the duplicate `src/services/api.js`; keep `src/lib/api.js`. GFT
+- [ ] **[FE]** Read the API base URL from `NEXT_PUBLIC_API_URL` everywhere. GFT
+>>>>>>> e3caa9ac117757e2889b2c4444633aba3bd4137d
 - [ ] **[BE]** Replace deprecated pydantic `orm_mode` with `from_attributes`. GFT
 - [ ] **[BE]** Add Alembic migrations.
 - [ ] **[BE]** Tests with pytest for auth and events.
@@ -24,5 +29,9 @@ Tags: **[FE]** frontend, **[BE]** backend, **[DB]** database, **[Ops]** infra. I
 ## Deployment
 - [ ] **[Ops]** Dockerfile for the API.
 - [ ] **[Ops]** Deploy API (Cloud Run or similar) with managed Postgres/PostGIS.
+<<<<<<< HEAD
 - [ ] **[Ops]** Deploy frontend (Vercel) and set `NEXT_PUBLIC_API_BASE_URL`.
+=======
+- [ ] **[Ops]** Deploy frontend (Vercel) and set `NEXT_PUBLIC_API_URL`.
+>>>>>>> e3caa9ac117757e2889b2c4444633aba3bd4137d
 - [ ] **[Ops]** Production secrets, HTTPS, custom domain.

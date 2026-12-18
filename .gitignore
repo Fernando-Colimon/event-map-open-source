@@ -46,4 +46,16 @@ api/venv/
 __pycache__/
 api/__pycache__/
 api/routers/__pycache__/
+*.pyc# Append these to your repo's .gitignore if they are not already there
+.env
+.env.local
+.env.*.local
+api/.env
+.venv/
+__pycache__/
 *.pyc
+node_modules/
+.next/
+
+!.env.example
+!api/.env.example
