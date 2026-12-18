@@ -1,4 +1,4 @@
-# Roadmap
+﻿# Roadmap
 
 Tags: **[FE]** frontend, **[BE]** backend, **[DB]** database, **[Ops]** infra. Items marked GFT are good first tasks.
 
@@ -17,7 +17,6 @@ Tags: **[FE]** frontend, **[BE]** backend, **[DB]** database, **[Ops]** infra. I
 - [x] **[FE]** Read the API base URL from `NEXT_PUBLIC_API_BASE_URL` everywhere.
 =======
 - [ ] **[FE]** Delete the duplicate `src/services/api.js`; keep `src/lib/api.js`. GFT
-- [ ] **[FE]** Read the API base URL from `NEXT_PUBLIC_API_URL` everywhere. GFT
 >>>>>>> e3caa9ac117757e2889b2c4444633aba3bd4137d
 - [ ] **[BE]** Replace deprecated pydantic `orm_mode` with `from_attributes`. GFT
 - [ ] **[BE]** Add Alembic migrations.
@@ -32,6 +31,5 @@ Tags: **[FE]** frontend, **[BE]** backend, **[DB]** database, **[Ops]** infra. I
 <<<<<<< HEAD
 - [ ] **[Ops]** Deploy frontend (Vercel) and set `NEXT_PUBLIC_API_BASE_URL`.
 =======
-- [ ] **[Ops]** Deploy frontend (Vercel) and set `NEXT_PUBLIC_API_URL`.
 >>>>>>> e3caa9ac117757e2889b2c4444633aba3bd4137d
 - [ ] **[Ops]** Production secrets, HTTPS, custom domain.
