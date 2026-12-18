@@ -123,8 +123,15 @@ def invite_friend_to_event(
     return {"message": "Friend invited successfully"}
 
 @router.get("/", response_model=list[schemas.EventResponse])
-def get_events(current_user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
-    events = db.query(models.Event).all()
+def get_events(
+    creator_user_id: int | None = None,
+    current_user: models.User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    query = db.query(models.Event)
+    if creator_user_id is not None:
+        query = query.filter(models.Event.creator_user_id == creator_user_id)
+    events = query.all()
     visible_events = [event for event in events if is_event_visible(event, current_user, db)]
     return visible_events
 

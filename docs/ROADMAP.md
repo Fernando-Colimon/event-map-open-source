@@ -9,7 +9,7 @@ Tags: **[FE]** frontend, **[BE]** backend, **[DB]** database, **[Ops]** infra. I
 - [ ] **[BE]** Add `status` column to `EventInvite` if missing (events router references it).
 - [ ] **[FE]** Friends: wire add-friend, accept/decline requests, and friends list to the API.
 - [ ] **[FE]** Profile: show real user data and their events.
-- [ ] **[FE]** Redesign remaining pages (friends, profile, map) to the orange/green style used on landing/login/events.
+- [x] **[FE]** Redesign remaining pages (friends, profile, map) to the orange/green style used on landing/login/events.
 
 ## Quality and safety
 - [x] **[FE]** Delete the duplicate `src/services/api.js`; keep `src/lib/api.js`.

@@ -44,21 +44,17 @@ def main():
         for i, (title, desc, location) in enumerate(EVENTS):
             if db.query(models.Event).filter(models.Event.title == title).first():
                 continue
-            kwargs = {
-                "title": title,
-                "description": desc,
-                "creator_user_id": users[i % len(users)].id,
-            }
-            optional = {
-                "location": location,
-                "latitude": 40.7 + i * 0.01,
-                "longitude": -74.0 + i * 0.01,
-                "start_time": datetime.utcnow() + timedelta(days=i + 1),
-            }
-            for key, value in optional.items():
-                if hasattr(models.Event, key):
-                    kwargs[key] = value
-            db.add(models.Event(**kwargs))
+            start_time = datetime.utcnow() + timedelta(days=i + 1)
+            db.add(models.Event(
+                title=title,
+                description=desc,
+                creator_user_id=users[i % len(users)].id,
+                location_name=location,
+                latitude=40.7 + i * 0.01,
+                longitude=-74.0 + i * 0.01,
+                start_time=start_time,
+                end_time=start_time + timedelta(hours=2),
+            ))
 
         db.commit()
         print(f"Seeded. Log in with demo@loop.dev / {DEMO_PASSWORD}")

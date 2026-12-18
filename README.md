@@ -62,10 +62,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Good first tasks are in [docs/ROADMAP.md
 
 ## Troubleshooting
 
-<<<<<<< HEAD
 - **"Failed to fetch"**: backend not running on port 8010, or `NEXT_PUBLIC_API_BASE_URL` is wrong.
-=======
->>>>>>> e3caa9ac117757e2889b2c4444633aba3bd4137d
 - **`DATABASE_URL` is None**: you haven't created `api/.env`.
 - **Password hashing errors**: use the pinned `requirements.txt`; the project uses `pbkdf2_sha256`, not bcrypt.
 - **Login loops back to /login**: clear the `token` cookie and localStorage, then log in again.

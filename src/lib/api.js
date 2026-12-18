@@ -74,9 +74,6 @@ export const inviteFriendToEvent = (eventId, friendId) =>
   });
 
 // ---------- Users ----------
-export const getUsers = () =>
-  request("/users/", { fallbackMessage: "Failed to fetch users" });
-
 export const getUser = (userId) =>
   request(`/users/${userId}`, { fallbackMessage: "Failed to fetch user" });
 
