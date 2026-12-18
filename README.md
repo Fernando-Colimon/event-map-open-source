@@ -1,78 +1,68 @@
-# Loop — Event Map
+# Loop
 
-A platform to create, map, and share events with your community, all in one place.
+Loop is an open-source event map. Find what's happening near you, RSVP, and invite friends.
 
-## Tech Stack
+- **Frontend:** Next.js (App Router, JavaScript), Tailwind CSS, TanStack Query, Lucide icons, MapLibre
+- **Backend:** FastAPI, SQLAlchemy, PostgreSQL + PostGIS, JWT auth
 
-- **Frontend:** Next.js 16 (App Router), Tailwind CSS, TanStack Query
-- **Backend:** FastAPI (Python)
-- **Database:** PostgreSQL + PostGIS
-- **Auth:** JWT (email/password)
-- **Maps:** OpenStreetMap + MapLibre GL JS
+## Quick start
 
-## Getting Started
-
-### Prerequisites
-- Node.js 18+
-- Python 3.10+
-- PostgreSQL 18
-
-### Frontend Setup
+You need: **Node 20+**, **Python 3.11+**, and **Docker** (for the database).
 
 ```bash
-git clone https://github.com/Julie-Anne-Diaz/event-map-open-source.git
-cd event-map-open-source
+# 1. Database (Postgres + PostGIS on localhost:5432)
+docker compose up -d
+
+# 2. Backend (http://127.0.0.1:8010, docs at /docs)
+cd api
+cp .env.example .env
+python -m venv ../.venv
+# Windows PowerShell: ..\.venv\Scripts\Activate.ps1      macOS/Linux: source ../.venv/bin/activate
+pip install -r requirements.txt
+python seed.py                      # optional: demo users + events
+python -m uvicorn main:app --reload --port 8010
+
+# 3. Frontend (http://localhost:3000), in a second terminal
+cd ..
+cp .env.example .env.local
 npm install
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) in your browser.
+Demo login after seeding: `demo@loop.dev` / `password123`
 
-### Backend Setup
+No Docker? Install PostgreSQL with PostGIS yourself, create a database called `eventmap`, and put its URL in `api/.env`.
 
-```bash
-cd api
-pip install -r requirements.txt
+## Project layout
+
+```
+api/                 FastAPI backend
+  main.py            app + CORS
+  models.py          SQLAlchemy models
+  schemas.py         Pydantic request/response models
+  security.py        password hashing + JWT
+  dependencies.py    get_db, get_current_user
+  routers/           auth.py, events.py
+  seed.py            demo data
+src/
+  app/               Next.js pages (landing, login, events, create-event, friends, profile, map)
+  components/        shared UI (BottomNav, ...)
+  hooks/useAuth.js   client-side route protection
+  lib/api.js         API helper
+docs/ROADMAP.md      what's left to build
 ```
 
-Create a `.env` file inside the `api/` folder:
-DATABASE_URL=postgresql://postgres:yourpassword@localhost:5432/eventmap
-SECRET_KEY=yoursecretkey
+## How auth works
 
-Then run the server:
-
-```bash
-python -m uvicorn main:app --reload --port 8010
-```
-
-API docs available at [http://localhost:8010/docs](http://localhost:8010/docs)
-
-## Project Structure
-
-## Pages
-
-| Route | Description |
-|-------|-------------|
-| `/` | Landing page |
-| `/login` | Login page |
-| `/events` | Events feed |
-| `/map` | Map view |
-| `/friends` | Friends list |
-| `/profile` | User profile |
-| `/create-event` | Create a new event |
+Login returns a JWT. The frontend stores it in `localStorage` and a cookie, and `useAuth` redirects to `/login` when it is missing or expired. The backend reads it via `get_current_user`.
 
 ## Contributing
 
-1. Fork the repo
-2. Create a new branch: `git checkout -b feature/your-feature`
-3. Commit your changes: `git commit -m 'Add your feature'`
-4. Push to the branch: `git push origin feature/your-feature`
-5. Open a pull request
+See [CONTRIBUTING.md](CONTRIBUTING.md). Good first tasks are in [docs/ROADMAP.md](docs/ROADMAP.md).
 
-## Team
+## Troubleshooting
 
-| Name | Role |
-|------|------|
-| Fernando Colimon | Frontend Developer |
-| Sebastien Laguerre | Backend Developer |
-| Julian Diaz | Database & Modeling |
+- **"Failed to fetch"**: backend not running on port 8010, or `NEXT_PUBLIC_API_BASE_URL` is wrong.
+- **`DATABASE_URL` is None**: you haven't created `api/.env`.
+- **Password hashing errors**: use the pinned `requirements.txt`; the project uses `pbkdf2_sha256`, not bcrypt.
+- **Login loops back to /login**: clear the `token` cookie and localStorage, then log in again.

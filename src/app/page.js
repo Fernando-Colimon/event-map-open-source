@@ -62,7 +62,7 @@ export default function Home() {
         {/* Badge */}
         <div className="inline-flex items-center gap-2 bg-white border border-orange-100 text-[#FF6B35] text-xs font-medium px-4 py-2 rounded-full mb-8 shadow-sm">
           <MapPin size={12} />
-          Discover what's happening near you
+          Discover what&apos;s happening near you
         </div>
 
         {/* Heading */}

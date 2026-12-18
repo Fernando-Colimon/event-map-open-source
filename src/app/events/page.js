@@ -305,7 +305,7 @@ export default function EventsPage() {
                 {/* Action buttons */}
                 <div className="flex gap-3">
                   <button className="flex-1 bg-gradient-to-r from-[#FF6B35] to-[#F7931E] text-white py-3 rounded-2xl text-sm font-medium hover:opacity-90 transition-opacity">
-                    RSVP — I'm going
+                    RSVP — I&apos;m going
                   </button>
                   <Link
                     href="/map"

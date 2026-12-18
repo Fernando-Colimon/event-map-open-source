@@ -1,301 +1,133 @@
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || "http://127.0.0.1:8010";
+export const API_BASE_URL =
+  process.env.NEXT_PUBLIC_API_BASE_URL || "http://127.0.0.1:8010";
 
-export async function createEvent(eventData) {
-  const token = localStorage.getItem("token");
+/**
+ * Single place that talks to the backend.
+ * - adds the JWT from localStorage when present
+ * - sends JSON when a body is given
+ * - throws Error(<server text> || fallbackMessage) on non-2xx
+ */
+async function request(path, { method = "GET", body, fallbackMessage } = {}) {
+  const token =
+    typeof window !== "undefined" ? localStorage.getItem("token") : null;
 
-  const response = await fetch(`${API_BASE_URL}/events/`, {
+  const response = await fetch(`${API_BASE_URL}${path}`, {
+    method,
+    headers: {
+      ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error(errorText || fallbackMessage || "Request failed");
+  }
+
+  // DELETE endpoints may return an empty body
+  const text = await response.text();
+  return text ? JSON.parse(text) : null;
+}
+
+// ---------- Auth ----------
+export const registerUser = (userData) =>
+  request("/auth/register", {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
-    body: JSON.stringify(eventData),
+    body: userData,
+    fallbackMessage: "Failed to register user",
   });
 
-  if (!response.ok) {
-    const errorText = await response.text();
-    throw new Error(errorText || "Failed to create event");
-  }
-
-  return response.json();
-}
-
-export async function getEvents() {
-  const token = localStorage.getItem("token");
-  const response = await fetch(`${API_BASE_URL}/events/`, {
-    headers: {
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
+export const loginUser = (userData) =>
+  request("/auth/login", {
+    method: "POST",
+    body: userData,
+    fallbackMessage: "Failed to log in",
   });
 
-  if (!response.ok) {
-    const errorText = await response.text();
-    throw new Error(errorText || "Failed to fetch events");
-  }
+// ---------- Events ----------
+export const getEvents = () =>
+  request("/events/", { fallbackMessage: "Failed to fetch events" });
 
-  return response.json();
-}
+export const createEvent = (eventData) =>
+  request("/events/", {
+    method: "POST",
+    body: eventData,
+    fallbackMessage: "Failed to create event",
+  });
 
-export async function deleteEvent(eventId) {
-  const token = localStorage.getItem("token");
-  const response = await fetch(`${API_BASE_URL}/events/${eventId}`, {
+export const deleteEvent = (eventId) =>
+  request(`/events/${eventId}`, {
     method: "DELETE",
-    headers: {
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
+    fallbackMessage: "Failed to delete event",
   });
-  if (!response.ok) {
-    const errorText = await response.text();
-    console.error("Delete failed:", response.status, errorText);
-    throw new Error("Failed to delete event");
-  }
-}
 
-export async function registerUser(userData) {
-  const response = await fetch(`${API_BASE_URL}/auth/register`, {
+export const getUserEvents = (userId) =>
+  request(`/events/?creator_user_id=${userId}`, {
+    fallbackMessage: "Failed to fetch user events",
+  });
+
+export const inviteFriendToEvent = (eventId, friendId) =>
+  request(`/events/${eventId}/invite/${friendId}`, {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(userData),
+    fallbackMessage: "Failed to invite friend",
   });
 
-  if (!response.ok) {
-    const errorText = await response.text();
-    throw new Error(errorText || "Failed to register user");
-  }
+// ---------- Users ----------
+export const getUsers = () =>
+  request("/users/", { fallbackMessage: "Failed to fetch users" });
 
-  return response.json();
-}
+export const getUser = (userId) =>
+  request(`/users/${userId}`, { fallbackMessage: "Failed to fetch user" });
 
-export async function loginUser(userData) {
-  const response = await fetch(`${API_BASE_URL}/auth/login`, {
+export const getFriends = (userId) =>
+  request(`/users/${userId}/friends`, {
+    fallbackMessage: "Failed to fetch friends",
+  });
+
+// ---------- Friends ----------
+export const addFriend = (friendEmail) =>
+  request("/friends/add", {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(userData),
+    body: { email: friendEmail },
+    fallbackMessage: "Failed to add friend",
   });
 
-  if (!response.ok) {
-    const errorText = await response.text();
-    throw new Error(errorText || "Failed to log in");
-  }
-
-  return response.json();
-}
-
-export async function getUsers() {
-  const token = localStorage.getItem("token");
-
-  const response = await fetch(`${API_BASE_URL}/users/`, {
-    headers: {
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
+export const getPendingFriendRequests = () =>
+  request("/friends/requests", {
+    fallbackMessage: "Failed to fetch friend requests",
   });
 
-  if (!response.ok) {
-    const errorText = await response.text();
-    throw new Error(errorText || "Failed to fetch users");
-  }
-
-  return response.json();
-}
-
-export async function addFriend(friendEmail) {
-  const token = localStorage.getItem("token");
-  
-  const response = await fetch(`${API_BASE_URL}/friends/add`, {
+export const acceptFriendRequest = (requestId) =>
+  request(`/friends/requests/${requestId}/accept`, {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
-    body: JSON.stringify({ email: friendEmail }),
-  });
-  
-  if (!response.ok) {
-    const errorText = await response.text();
-    throw new Error(errorText || "Failed to add friend");
-  }
-
-  return response.json();
-}
-
-export async function getPendingFriendRequests() {
-  const token = localStorage.getItem("token");
-  
-  const response = await fetch(`${API_BASE_URL}/friends/requests`, {
-    headers: {
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
+    fallbackMessage: "Failed to accept friend request",
   });
 
-  if (!response.ok) {
-    const errorText = await response.text();
-    throw new Error(errorText || "Failed to fetch friend requests");
-  }
-
-  return response.json();
-}
-
-export async function acceptFriendRequest(requestId) {
-  const token = localStorage.getItem("token");
-  
-  const response = await fetch(`${API_BASE_URL}/friends/requests/${requestId}/accept`, {
+export const declineFriendRequest = (requestId) =>
+  request(`/friends/requests/${requestId}/decline`, {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
+    fallbackMessage: "Failed to decline friend request",
   });
 
-  if (!response.ok) {
-    const errorText = await response.text();
-    throw new Error(errorText || "Failed to accept friend request");
-  }
-
-  return response.json();
-}
-
-export async function declineFriendRequest(requestId) {
-  const token = localStorage.getItem("token");
-  
-  const response = await fetch(`${API_BASE_URL}/friends/requests/${requestId}/decline`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
-  });
-
-  if (!response.ok) {
-    const errorText = await response.text();
-    throw new Error(errorText || "Failed to decline friend request");
-  }
-
-  return response.json();
-}
-
-export async function getUser(userId) {
-  const response = await fetch(`${API_BASE_URL}/users/${userId}`);
-  if (!response.ok) {
-    const errorText = await response.text();
-    throw new Error(errorText || "Failed to fetch user");
-  }
-  return response.json();
-}
-
-export async function getUserEvents(userId) {
-  const token = localStorage.getItem("token");
-  const response = await fetch(`${API_BASE_URL}/events/?creator_user_id=${userId}`, {
-    headers: {
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
-  });
-  if (!response.ok) {
-    const errorText = await response.text();
-    throw new Error(errorText || "Failed to fetch user events");
-  }
-  return response.json();
-}
-
-export async function getFriends(userId) {
-  const token = localStorage.getItem("token");
-  const response = await fetch(`${API_BASE_URL}/users/${userId}/friends`, {
-    headers: {
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
-  });
-  if (!response.ok) {
-    const errorText = await response.text();
-    throw new Error(errorText || "Failed to fetch friends");
-  }
-  return response.json();
-}
-
-export async function getInvites() {
-  const token = localStorage.getItem("token");
-  const response = await fetch(`${API_BASE_URL}/invites/`, {
-    headers: {
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
-  });
-
-  if (!response.ok) {
-    const errorText = await response.text();
-    throw new Error(errorText || "Failed to fetch event invites");
-  }
-
-  return response.json();
-}
-
-export async function acceptEventInvite(inviteId) {
-  const token = localStorage.getItem("token");
-  const response = await fetch(`${API_BASE_URL}/invites/${inviteId}/accept`, {
-    method: "POST",
-    headers: {
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
-  });
-
-  if (!response.ok) {
-    const errorText = await response.text();
-    throw new Error(errorText || "Failed to accept invite");
-  }
-
-  return response.json();
-}
-
-export async function declineEventInvite(inviteId) {
-  const token = localStorage.getItem("token");
-  const response = await fetch(`${API_BASE_URL}/invites/${inviteId}/decline`, {
-    method: "POST",
-    headers: {
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
-  });
-
-  if (!response.ok) {
-    const errorText = await response.text();
-    throw new Error(errorText || "Failed to decline invite");
-  }
-
-  return response.json();
-}
-
-export async function inviteFriendToEvent(eventId, friendId) {
-  const token = localStorage.getItem("token");
-
-  const response = await fetch(`${API_BASE_URL}/events/${eventId}/invite/${friendId}`, {
-    method: "POST",
-    headers: {
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
-  });
-
-  if (!response.ok) {
-    const errorText = await response.text();
-    throw new Error(errorText || "Failed to invite friend");
-  }
-
-  return response.json();
-}
-
-export async function removeFriend(friendId) {
-  const token = localStorage.getItem("token");
-
-  const response = await fetch(`${API_BASE_URL}/friends/${friendId}`, {
+export const removeFriend = (friendId) =>
+  request(`/friends/${friendId}`, {
     method: "DELETE",
-    headers: {
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
+    fallbackMessage: "Failed to remove friend",
   });
 
-  if (!response.ok) {
-    const errorText = await response.text();
-    throw new Error(errorText || "Failed to remove friend");
-  }
+// ---------- Event invites ----------
+export const getInvites = () =>
+  request("/invites/", { fallbackMessage: "Failed to fetch event invites" });
 
-  return response.json();
-}
+export const acceptEventInvite = (inviteId) =>
+  request(`/invites/${inviteId}/accept`, {
+    method: "POST",
+    fallbackMessage: "Failed to accept invite",
+  });
+
+export const declineEventInvite = (inviteId) =>
+  request(`/invites/${inviteId}/decline`, {
+    method: "POST",
+    fallbackMessage: "Failed to decline invite",
+  });

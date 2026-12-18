@@ -123,7 +123,7 @@ export default function ProfilePage() {
         <h2 className="text-lg font-bold text-gray-900 mb-4">Your Events</h2>
 
         {events.length === 0 ? (
-          <p className="text-gray-500 text-sm">You haven't created any events yet.</p>
+          <p className="text-gray-500 text-sm">You haven&apos;t created any events yet.</p>
         ) : (
           <ul className="space-y-4">
             {events.map((event) => (
