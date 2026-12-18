@@ -3,9 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 import maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
+import { useAuth } from "@/hooks/useAuth";
 import { getEvents } from "@/lib/api";
 
 export default function MapPage() {
+  useAuth();
   const mapContainer = useRef(null);
   const mapRef = useRef(null);
   const markersRef = useRef([]);

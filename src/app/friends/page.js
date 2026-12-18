@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useAuth } from "@/hooks/useAuth";
 import {
   getFriends,
   getPendingFriendRequests,
@@ -14,6 +15,7 @@ import {
 } from "@/lib/api";
 
 export default function Friends() {
+  useAuth();
   const router = useRouter();
   const [activeTab, setActiveTab] = useState("friends");
   const [friends, setFriends] = useState([]);

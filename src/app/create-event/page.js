@@ -2,9 +2,11 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { useAuth } from "@/hooks/useAuth";
 import { createEvent } from "@/lib/api";
 
 export default function CreateEventPage() {
+  useAuth();
   const router = useRouter();
 
   const [formData, setFormData] = useState({

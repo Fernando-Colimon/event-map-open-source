@@ -2,9 +2,11 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { useAuth } from "@/hooks/useAuth";
 import { getUser, getUserEvents, getFriends } from "@/lib/api";
 
 export default function ProfilePage() {
+  useAuth();
   const router = useRouter();
   const [user, setUser] = useState(null);
   const [events, setEvents] = useState([]);
