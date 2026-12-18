@@ -26,7 +26,9 @@ export default function LoginPage() {
       const result = await loginUser(formData);
       localStorage.removeItem("token");
       localStorage.removeItem("currentUserId");
-      document.cookie = `token=${result.access_token}; path=/; max-age=3600; SameSite=Lax`;
+      document.cookie = `token=${result.access_token}; path=/; max-age=3600; SameSite=Lax${
+        window.location.protocol === "https:" ? "; Secure" : ""
+      }`;
       localStorage.setItem("token", result.access_token);
       localStorage.setItem("currentUserId", String(result.user_id));
       await new Promise(resolve => setTimeout(resolve, 100));

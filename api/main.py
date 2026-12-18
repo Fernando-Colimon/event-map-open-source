@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from routers import auth, events, users, friends, invites
 from database import Base, engine
+from config import CORS_ORIGINS
 
 Base.metadata.create_all(bind=engine)
 
@@ -9,7 +10,7 @@ app = FastAPI(title="Event Mapping API")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000", "http://127.0.0.1:3000", "http://100.77.194.191:3000"],
+    allow_origins=CORS_ORIGINS,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -24,3 +25,8 @@ app.include_router(invites.router)
 @app.get("/")
 def root():
     return {"message": "Event Mapping API running"}
+
+
+@app.get("/health")
+def health():
+    return {"status": "ok"}
