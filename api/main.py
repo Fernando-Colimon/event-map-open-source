@@ -1,10 +1,10 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from routers import auth, events, users, friends, invites
-from database import Base, engine
+from routers import auth, banners, events, users, friends, invites
+from db_setup import init_db
 from config import CORS_ORIGINS
 
-Base.metadata.create_all(bind=engine)
+init_db()
 
 app = FastAPI(title="Event Mapping API")
 
@@ -18,6 +18,7 @@ app.add_middleware(
 
 app.include_router(auth.router)
 app.include_router(events.router)
+app.include_router(banners.router)
 app.include_router(users.router)
 app.include_router(friends.router)
 app.include_router(invites.router)

@@ -8,6 +8,7 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     Float,
+    LargeBinary,
     UniqueConstraint,
     CheckConstraint,
 )
@@ -93,6 +94,12 @@ class Event(Base):
     # public, friends, invite_only, private
     visibility = Column(String, nullable=False, default="public")
 
+    # One of schemas.EventCategory
+    category = Column(String, nullable=False, default="Other", server_default="Other")
+
+    # Id of an uploaded EventBanner; None means "use the category's default banner"
+    banner_id = Column(String, nullable=True)
+
     start_time = Column(DateTime, nullable=False)
     end_time = Column(DateTime, nullable=False)
 
@@ -108,6 +115,7 @@ class Event(Base):
     creator = relationship("User", back_populates="created_events")
     attendance = relationship("EventAttendance", back_populates="event", cascade="all, delete-orphan")
     invites = relationship("EventInvite", back_populates="event", cascade="all, delete-orphan")
+    banners = relationship("EventBanner", back_populates="event", cascade="all, delete-orphan")
 
     __table_args__ = (
         CheckConstraint(
@@ -131,6 +139,19 @@ class Event(Base):
             name="ck_event_time_order",
         ),
     )
+
+
+class EventBanner(Base):
+    """An uploaded event image. The random id doubles as its unguessable public URL."""
+    __tablename__ = "event_banners"
+
+    id = Column(String, primary_key=True)
+    event_id = Column(Integer, ForeignKey("events.id", ondelete="CASCADE"), nullable=False, index=True)
+    content_type = Column(String, nullable=False)
+    data = Column(LargeBinary, nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+
+    event = relationship("Event", back_populates="banners")
 
 
 class EventAttendance(Base):

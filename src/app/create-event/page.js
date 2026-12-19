@@ -3,8 +3,11 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/hooks/useAuth";
-import { createEvent } from "@/lib/api";
-import { ArrowLeft, CalendarPlus, MapPin } from "lucide-react";
+import { createEvent, uploadEventBanner } from "@/lib/api";
+import { categories } from "@/lib/categories";
+import { prepareBanner } from "@/lib/image";
+import EventBanner from "@/components/EventBanner";
+import { ArrowLeft, CalendarPlus, ImagePlus, MapPin } from "lucide-react";
 
 export default function CreateEventPage() {
   useAuth();
@@ -13,6 +16,7 @@ export default function CreateEventPage() {
     title: "",
     description: "",
     visibility: "public",
+    category: "Social",
     start_time: "",
     end_time: "",
     capacity: "",
@@ -21,6 +25,8 @@ export default function CreateEventPage() {
   });
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
+  const [banner, setBanner] = useState(null); // { blob, url }
+  const [createdEventId, setCreatedEventId] = useState(null);
 
   useEffect(() => {
     const token = localStorage.getItem("token");
@@ -29,6 +35,25 @@ export default function CreateEventPage() {
 
   function handleChange(e) {
     setFormData({ ...formData, [e.target.name]: e.target.value });
+  }
+
+  async function handleBannerChange(e) {
+    const file = e.target.files[0];
+    e.target.value = "";
+    if (!file) return;
+    setMessage("");
+    try {
+      const blob = await prepareBanner(file);
+      if (banner) URL.revokeObjectURL(banner.url);
+      setBanner({ blob, url: URL.createObjectURL(blob) });
+    } catch (error) {
+      setMessage(error.message);
+    }
+  }
+
+  function removeBanner() {
+    URL.revokeObjectURL(banner.url);
+    setBanner(null);
   }
 
   async function geocodeAddress(address) {
@@ -56,19 +81,35 @@ export default function CreateEventPage() {
     }
 
     try {
-      const geocoded = await geocodeAddress(formData.address);
-      await createEvent({
-        creator_user_id: Number(currentUserId),
-        title: formData.title,
-        description: formData.description,
-        visibility: formData.visibility,
-        start_time: `${formData.start_time}:00`,
-        end_time: `${formData.end_time}:00`,
-        capacity: formData.capacity ? Number(formData.capacity) : null,
-        location_name: formData.location_name || geocoded.displayName,
-        latitude: geocoded.latitude,
-        longitude: geocoded.longitude,
-      });
+      // If only the image failed last time, don't create the event again
+      let eventId = createdEventId;
+      if (!eventId) {
+        const geocoded = await geocodeAddress(formData.address);
+        const event = await createEvent({
+          creator_user_id: Number(currentUserId),
+          title: formData.title,
+          description: formData.description,
+          visibility: formData.visibility,
+          category: formData.category,
+          start_time: `${formData.start_time}:00`,
+          end_time: `${formData.end_time}:00`,
+          capacity: formData.capacity ? Number(formData.capacity) : null,
+          location_name: formData.location_name || geocoded.displayName,
+          latitude: geocoded.latitude,
+          longitude: geocoded.longitude,
+        });
+        eventId = event.id;
+        setCreatedEventId(eventId);
+      }
+
+      if (banner) {
+        try {
+          await uploadEventBanner(eventId, banner.blob);
+        } catch (error) {
+          setMessage(`Your event was created, but the image wasn't uploaded: ${error.message} Try again, or remove the image to continue.`);
+          return;
+        }
+      }
       router.push("/events");
     } catch (error) {
       setMessage(`Error: ${error.message || "Failed to create event"}`);
@@ -90,10 +131,28 @@ export default function CreateEventPage() {
 
         <form onSubmit={handleSubmit} className="rounded-2xl border border-zinc-200 bg-white p-6 sm:p-8">
           <div className="grid gap-6">
+            <div>
+              <p className="mb-2 text-sm font-semibold text-zinc-700">Banner</p>
+              <EventBanner category={formData.category} previewUrl={banner?.url} className="aspect-[5/2] rounded-xl" />
+              <div className="mt-3 flex flex-wrap items-center gap-4 text-sm font-semibold">
+                <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-zinc-300 px-4 py-2 text-zinc-700 transition focus-within:outline-2 hover:bg-zinc-100">
+                  <ImagePlus size={16} />
+                  {banner ? "Change image" : "Add your own image"}
+                  <input type="file" accept="image/*" onChange={handleBannerChange} className="sr-only" />
+                </label>
+                {banner ? (
+                  <button type="button" onClick={removeBanner} className="text-zinc-500 hover:underline">Use default</button>
+                ) : (
+                  <span className="font-normal text-zinc-500">Optional. The default matches your category.</span>
+                )}
+              </div>
+            </div>
+
             <div><label className="mb-2 block text-sm font-semibold text-zinc-700">Event title</label><input name="title" placeholder="Friday rooftop meetup" value={formData.title} onChange={handleChange} className="field" required /></div>
             <div><label className="mb-2 block text-sm font-semibold text-zinc-700">Description</label><textarea name="description" placeholder="What should people know?" value={formData.description} onChange={handleChange} className="field min-h-28 resize-y" /></div>
 
-            <div className="grid gap-5 sm:grid-cols-2">
+            <div className="grid gap-5 sm:grid-cols-3">
+              <div><label htmlFor="category" className="mb-2 block text-sm font-semibold text-zinc-700">Category</label><select id="category" name="category" value={formData.category} onChange={handleChange} className="field">{categories.map(({ label }) => <option key={label} value={label}>{label}</option>)}</select></div>
               <div><label className="mb-2 block text-sm font-semibold text-zinc-700">Visibility</label><select name="visibility" value={formData.visibility} onChange={handleChange} className="field"><option value="public">Public</option><option value="invite_only">Invite Only</option><option value="private">Private</option></select></div>
               <div><label className="mb-2 block text-sm font-semibold text-zinc-700">Capacity</label><input type="number" name="capacity" placeholder="Optional" value={formData.capacity} onChange={handleChange} className="field" /></div>
             </div>

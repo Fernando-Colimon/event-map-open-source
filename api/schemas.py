@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Optional
+from typing import Literal, Optional
 
 from pydantic import BaseModel, EmailStr, Field
 
@@ -53,6 +53,10 @@ class FriendshipResponse(BaseModel):
         orm_mode = True
 
 # Event schemas
+# Keep in sync with src/lib/categories.js
+EventCategory = Literal["Outdoor", "Music", "Food", "Sports", "Art", "Social", "Photo", "Other"]
+
+
 class EventBase(BaseModel):
     title: str
     description: Optional[str] = None
@@ -65,7 +69,7 @@ class EventBase(BaseModel):
     longitude: float = Field(..., ge=-180, le=180)
 
 class EventCreate(EventBase):
-    pass
+    category: EventCategory = "Other"
 
 
 class EventUpdate(BaseModel):
@@ -83,6 +87,10 @@ class EventUpdate(BaseModel):
 class EventResponse(EventBase):
     id: int
     creator_user_id: int
+    category: str
+    banner_id: Optional[str] = None
+    attending_count: int = 0
+    is_attending: bool = False
     created_at: datetime
     updated_at: datetime
 

@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy.orm import Session, joinedload
+from sqlalchemy import func
+from sqlalchemy.orm import Session
 
 import models
 import schemas
@@ -48,6 +49,28 @@ def is_event_visible(event: models.Event, current_user: models.User, db: Session
     return False
 
 
+def with_attendance(events: list[models.Event], current_user: models.User, db: Session) -> list[models.Event]:
+    """Fill in attending_count and is_attending, which are not database columns."""
+    attending = db.query(models.EventAttendance).filter(
+        models.EventAttendance.event_id.in_([event.id for event in events]),
+        models.EventAttendance.status == "attending",
+    )
+    counts = dict(
+        attending.with_entities(models.EventAttendance.event_id, func.count())
+        .group_by(models.EventAttendance.event_id)
+        .all()
+    )
+    mine = {
+        row.event_id
+        for row in attending.filter(models.EventAttendance.user_id == current_user.id)
+        .with_entities(models.EventAttendance.event_id)
+    }
+    for event in events:
+        event.attending_count = counts.get(event.id, 0)
+        event.is_attending = event.id in mine
+    return events
+
+
 @router.post("/", response_model=schemas.EventResponse)
 def create_event(event: schemas.EventCreate, current_user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
     if event.visibility == "friends":
@@ -58,6 +81,7 @@ def create_event(event: schemas.EventCreate, current_user: models.User = Depends
         title=event.title,
         description=event.description,
         visibility=event.visibility,
+        category=event.category,
         start_time=event.start_time,
         end_time=event.end_time,
         capacity=event.capacity,
@@ -133,7 +157,24 @@ def get_events(
         query = query.filter(models.Event.creator_user_id == creator_user_id)
     events = query.all()
     visible_events = [event for event in events if is_event_visible(event, current_user, db)]
-    return visible_events
+    return with_attendance(visible_events, current_user, db)
+
+
+@router.get("/attending", response_model=list[schemas.EventResponse])
+def get_attending_events(current_user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Events the current user said they're going to, past and upcoming."""
+    events = (
+        db.query(models.Event)
+        .join(models.EventAttendance)
+        .filter(
+            models.EventAttendance.user_id == current_user.id,
+            models.EventAttendance.status == "attending",
+        )
+        .order_by(models.Event.start_time.desc())
+        .all()
+    )
+    visible_events = [event for event in events if is_event_visible(event, current_user, db)]
+    return with_attendance(visible_events, current_user, db)
 
 
 @router.get("/{event_id}", response_model=schemas.EventResponse)
@@ -145,7 +186,48 @@ def get_event(event_id: int, current_user: models.User = Depends(get_current_use
     if not is_event_visible(event, current_user, db):
         raise HTTPException(status_code=403, detail="Not authorized to view this event")
 
-    return event
+    return with_attendance([event], current_user, db)[0]
+
+
+@router.post("/{event_id}/rsvp", response_model=schemas.EventResponse)
+def rsvp(event_id: int, current_user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
+    # Lock the event so two people can't both take the last spot
+    event = db.query(models.Event).filter(models.Event.id == event_id).with_for_update().first()
+    if not event:
+        raise HTTPException(status_code=404, detail="Event not found")
+
+    if not is_event_visible(event, current_user, db):
+        raise HTTPException(status_code=403, detail="Not authorized to view this event")
+
+    attendance = db.query(models.EventAttendance).filter(
+        models.EventAttendance.event_id == event_id,
+        models.EventAttendance.user_id == current_user.id,
+    ).first()
+
+    if not attendance or attendance.status != "attending":
+        going = db.query(models.EventAttendance).filter(
+            models.EventAttendance.event_id == event_id,
+            models.EventAttendance.status == "attending",
+        ).count()
+        if event.capacity is not None and going >= event.capacity:
+            raise HTTPException(status_code=400, detail="This event is full")
+
+        if attendance:
+            attendance.status = "attending"
+        else:
+            db.add(models.EventAttendance(event_id=event_id, user_id=current_user.id, status="attending"))
+
+    db.commit()
+    return with_attendance([event], current_user, db)[0]
+
+
+@router.delete("/{event_id}/rsvp", status_code=204)
+def cancel_rsvp(event_id: int, current_user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
+    db.query(models.EventAttendance).filter(
+        models.EventAttendance.event_id == event_id,
+        models.EventAttendance.user_id == current_user.id,
+    ).delete()
+    db.commit()
 
 @router.delete("/{event_id}", status_code=204)
 def delete_event(event_id: int, current_user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):

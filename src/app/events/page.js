@@ -5,18 +5,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/hooks/useAuth";
 import { getEvents, deleteEvent } from "@/lib/api";
-import { CalendarDays, Camera, Clock3, Dumbbell, MapPin, MoreVertical, Music, Palette, Plus, Search, Trash2, TreePine, Users, Utensils, X } from "lucide-react";
-
-const categories = [
-  { label: "All",      icon: null },
-  { label: "Outdoor",  icon: TreePine },
-  { label: "Music",    icon: Music },
-  { label: "Food",     icon: Utensils },
-  { label: "Sports",   icon: Dumbbell },
-  { label: "Art",      icon: Palette },
-  { label: "Social",   icon: Users },
-  { label: "Photo",    icon: Camera },
-];
+import { categories } from "@/lib/categories";
+import EventBanner from "@/components/EventBanner";
+import EventDetails from "@/components/EventDetails";
+import { CalendarDays, Clock3, MapPin, MoreVertical, Plus, Search, Trash2, Users } from "lucide-react";
 
 export default function EventsPage() {
   useAuth();
@@ -29,6 +21,7 @@ export default function EventsPage() {
   const [selectedEvent, setSelectedEvent] = useState(null);
   const [search, setSearch] = useState("");
   const [activeCategory, setActiveCategory] = useState("All");
+  const [currentUserId, setCurrentUserId] = useState(null);
 
   useEffect(() => {
     const token = localStorage.getItem("token");
@@ -39,6 +32,7 @@ export default function EventsPage() {
     async function loadEvents() {
       try {
         setEvents(await getEvents());
+        setCurrentUserId(Number(localStorage.getItem("currentUserId")));
       } catch (err) {
         setEventError("Failed to load events");
         console.error(err);
@@ -48,6 +42,12 @@ export default function EventsPage() {
     }
     loadEvents();
   }, [router]);
+
+  function handleChange(updated) {
+    setEvents((current) => current.map((event) => (event.id === updated.id ? updated : event)));
+    // Only refresh the popup if it is still showing this event
+    setSelectedEvent((current) => (current?.id === updated.id ? updated : current));
+  }
 
   async function handleDelete(eventId) {
     if (!confirm("Are you sure you want to delete this event?")) return;
@@ -66,7 +66,9 @@ export default function EventsPage() {
 
   const query = search.trim().toLowerCase();
   const filtered = events.filter(
-    (event) => event.title.toLowerCase().includes(query) || event.location_name.toLowerCase().includes(query)
+    (event) =>
+      (activeCategory === "All" || event.category === activeCategory) &&
+      (event.title.toLowerCase().includes(query) || event.location_name.toLowerCase().includes(query))
   );
 
   const formatDate = (value) => new Date(value).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" });
@@ -99,10 +101,11 @@ export default function EventsPage() {
           <input type="search" aria-label="Search events" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search events or places" className="field field-icon" />
         </div>
 
-        <div className="mb-7 flex gap-2 overflow-x-auto pb-1">
-          {categories.map(({ label, icon: Icon }) => (
+        <div className="mb-7 flex gap-2 overflow-x-auto pb-1 sm:flex-wrap">
+          {[{ label: "All" }, ...categories].map(({ label, icon: Icon }) => (
             <button
               key={label}
+              aria-pressed={activeCategory === label}
               onClick={() => setActiveCategory(label)}
               className={`inline-flex shrink-0 items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition ${
                 activeCategory === label ? "border-leaf-700 bg-leaf-700 text-white" : "border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300"
@@ -139,45 +142,55 @@ export default function EventsPage() {
         )}
 
         {!loadingEvents && !eventError && events.length > 0 && filtered.length === 0 && (
-          <p className="rounded-2xl border border-zinc-200 bg-white p-9 text-center text-zinc-500">No events match your search.</p>
+          <p className="rounded-2xl border border-zinc-200 bg-white p-9 text-center text-zinc-500">No events match. Try another category or search.</p>
         )}
 
         {!loadingEvents && !eventError && filtered.length > 0 && (
           <div className="grid gap-5 md:grid-cols-2">
             {filtered.map((event, index) => (
-              <article key={event.id} className="card-lift relative rounded-2xl border border-zinc-200 bg-white p-6 animate-enter" style={{ animationDelay: `${Math.min(index * 45, 260)}ms` }}>
-                <div className="absolute right-5 top-5 z-10">
-                  <button aria-label="Event options" onClick={() => setOpenMenuId(openMenuId === event.id ? null : event.id)} className="rounded-lg p-2 text-zinc-400 transition hover:bg-zinc-100 hover:text-zinc-800">
-                    <MoreVertical size={18} />
-                  </button>
-                  {openMenuId === event.id && (
-                    <div className="absolute right-0 z-20 mt-1 w-36 rounded-xl border border-zinc-200 bg-white p-1 shadow-xl">
-                      <button onClick={() => handleDelete(event.id)} disabled={deletingId === event.id} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-red-600 hover:bg-red-50 disabled:opacity-50">
-                        <Trash2 size={14} />
-                        {deletingId === event.id ? "Deleting..." : "Delete"}
-                      </button>
+              <article key={event.id} className="card-lift relative rounded-2xl border border-zinc-200 bg-white animate-enter" style={{ animationDelay: `${Math.min(index * 45, 260)}ms` }}>
+                <EventBanner category={event.category} bannerId={event.banner_id} className="h-32 rounded-t-2xl" />
+
+                {event.creator_user_id === currentUserId && (
+                  <div className="absolute right-4 top-4 z-10">
+                    <button aria-label="Event options" onClick={() => setOpenMenuId(openMenuId === event.id ? null : event.id)} className="rounded-full bg-white p-2 text-zinc-600 transition hover:bg-zinc-100">
+                      <MoreVertical size={18} />
+                    </button>
+                    {openMenuId === event.id && (
+                      <div className="absolute right-0 z-20 mt-1 w-36 rounded-xl border border-zinc-200 bg-white p-1 shadow-xl">
+                        <button onClick={() => handleDelete(event.id)} disabled={deletingId === event.id} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-red-600 hover:bg-red-50 disabled:opacity-50">
+                          <Trash2 size={14} />
+                          {deletingId === event.id ? "Deleting..." : "Delete"}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                <div className="p-6">
+                  <div className="mb-5 flex items-start gap-4">
+                    <div className="rounded-xl bg-brand-100 px-3 py-2 text-center text-brand-700">
+                      <div className="text-[10px] font-black uppercase">{new Date(event.start_time).toLocaleDateString([], { month: "short" })}</div>
+                      <div className="text-2xl font-black leading-none">{new Date(event.start_time).getDate()}</div>
                     </div>
-                  )}
-                </div>
-
-                <div className="mb-5 flex items-start gap-4 pr-10">
-                  <div className="rounded-xl bg-brand-100 px-3 py-2 text-center text-brand-700">
-                    <div className="text-[10px] font-black uppercase">{new Date(event.start_time).toLocaleDateString([], { month: "short" })}</div>
-                    <div className="text-2xl font-black leading-none">{new Date(event.start_time).getDate()}</div>
+                    <div>
+                      <div className="flex flex-wrap gap-1.5 text-xs font-bold">
+                        <span className="rounded-full bg-brand-100 px-2.5 py-1 text-brand-700">{event.category}</span>
+                        <span className="rounded-full bg-zinc-100 px-2.5 py-1 capitalize text-zinc-600">{event.visibility.replace("_", " ")}</span>
+                        {event.is_attending && <span className="rounded-full bg-leaf-100 px-2.5 py-1 text-leaf-800">Going</span>}
+                      </div>
+                      <h2 className="mt-2 text-xl font-bold leading-tight text-zinc-900"><button onClick={() => setSelectedEvent(event)} className="text-left after:absolute after:inset-0 after:rounded-2xl">{event.title}</button></h2>
+                    </div>
                   </div>
-                  <div>
-                    <span className="inline-flex rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-bold capitalize text-zinc-600">{event.visibility.replace("_", " ")}</span>
-                    <h2 className="mt-2 text-xl font-bold leading-tight text-zinc-900"><button onClick={() => setSelectedEvent(event)} className="text-left after:absolute after:inset-0 after:rounded-2xl">{event.title}</button></h2>
+
+                  <p className="line-clamp-2 min-h-12 text-sm leading-6 text-zinc-500">{event.description || "No description provided."}</p>
+
+                  <div className="mt-5 grid gap-3 rounded-xl bg-zinc-50 p-4 text-sm text-zinc-700">
+                    <div className="flex items-center gap-3"><CalendarDays size={16} className="shrink-0 text-leaf-700" /><span>{formatDate(event.start_time)}</span></div>
+                    <div className="flex items-center gap-3"><Clock3 size={16} className="shrink-0 text-leaf-700" /><span>{formatTime(event.start_time)} – {formatTime(event.end_time)}</span></div>
+                    <div className="flex items-center gap-3"><MapPin size={16} className="shrink-0 text-leaf-700" /><span className="truncate">{event.location_name}</span></div>
+                    <div className="flex items-center gap-3"><Users size={16} className="shrink-0 text-leaf-700" /><span>{event.attending_count} going{event.capacity ? ` · ${event.capacity} spots` : ""}</span></div>
                   </div>
-                </div>
-
-                <p className="line-clamp-2 min-h-12 text-sm leading-6 text-zinc-500">{event.description || "No description provided."}</p>
-
-                <div className="mt-5 grid gap-3 rounded-xl bg-zinc-50 p-4 text-sm text-zinc-700">
-                  <div className="flex items-center gap-3"><CalendarDays size={16} className="shrink-0 text-leaf-700" /><span>{formatDate(event.start_time)}</span></div>
-                  <div className="flex items-center gap-3"><Clock3 size={16} className="shrink-0 text-leaf-700" /><span>{formatTime(event.start_time)} – {formatTime(event.end_time)}</span></div>
-                  <div className="flex items-center gap-3"><MapPin size={16} className="shrink-0 text-leaf-700" /><span className="truncate">{event.location_name}</span></div>
-                  {event.capacity && <div className="flex items-center gap-3"><Users size={16} className="shrink-0 text-leaf-700" /><span>Up to {event.capacity} people</span></div>}
                 </div>
               </article>
             ))}
@@ -186,33 +199,12 @@ export default function EventsPage() {
       </div>
 
       {selectedEvent && (
-        <div className="fixed inset-0 z-[60] flex items-end justify-center bg-black/40 p-4 sm:items-center" onClick={() => setSelectedEvent(null)}>
-          <div role="dialog" aria-modal="true" aria-label={selectedEvent.title} className="max-h-full w-full max-w-md overflow-y-auto rounded-2xl bg-white shadow-xl" onClick={(e) => e.stopPropagation()}>
-            <div className="brand-gradient relative h-28">
-              <button autoFocus aria-label="Close" onClick={() => setSelectedEvent(null)} className="absolute right-4 top-4 grid h-9 w-9 place-items-center rounded-full bg-white text-zinc-800 transition hover:bg-zinc-100"><X size={17} /></button>
-              <span className="absolute bottom-4 left-5 rounded-full bg-white px-2.5 py-1 text-xs font-bold capitalize text-brand-700">{selectedEvent.visibility.replace("_", " ")}</span>
-            </div>
-
-            <div className="p-6">
-              <h2 className="text-2xl font-extrabold tracking-tight text-zinc-900">{selectedEvent.title}</h2>
-              <p className="mt-2 text-sm leading-6 text-zinc-500">{selectedEvent.description || "No description provided."}</p>
-
-              <div className="mt-5 grid gap-3 rounded-xl bg-zinc-50 p-4 text-sm text-zinc-700">
-                <div className="flex items-center gap-3"><CalendarDays size={16} className="shrink-0 text-leaf-700" /><span>{formatDate(selectedEvent.start_time)}</span></div>
-                <div className="flex items-center gap-3"><Clock3 size={16} className="shrink-0 text-leaf-700" /><span>{formatTime(selectedEvent.start_time)} – {formatTime(selectedEvent.end_time)}</span></div>
-                <div className="flex items-center gap-3"><MapPin size={16} className="shrink-0 text-leaf-700" /><span>{selectedEvent.location_name}</span></div>
-                <div className="flex items-center gap-3"><Users size={16} className="shrink-0 text-leaf-700" /><span>{selectedEvent.capacity ? `Up to ${selectedEvent.capacity} people` : "Unlimited capacity"}</span></div>
-              </div>
-
-              <p className="mt-4 text-sm text-zinc-500"><span className="text-lg font-extrabold text-zinc-900">0</span> attending</p>
-
-              <div className="mt-4 flex gap-3">
-                <button className="flex-1 rounded-xl bg-brand-700 px-5 py-3 font-bold text-white transition hover:bg-brand-800">RSVP — I&apos;m going</button>
-                <Link href="/map" aria-label="Open the map" className="grid w-12 place-items-center rounded-xl bg-leaf-100 text-leaf-700 transition hover:bg-leaf-200"><MapPin size={18} /></Link>
-              </div>
-            </div>
-          </div>
-        </div>
+        <EventDetails
+          event={selectedEvent}
+          isOwner={selectedEvent.creator_user_id === currentUserId}
+          onClose={() => setSelectedEvent(null)}
+          onChange={handleChange}
+        />
       )}
     </main>
   );
