@@ -5,7 +5,8 @@ Field names follow models.py; if a model changes, adjust here.
 """
 from datetime import datetime, timedelta
 
-from database import SessionLocal, engine
+from database import SessionLocal
+from db_setup import init_db
 import models
 from security import hash_password  # adjust the name if security.py differs
 
@@ -18,15 +19,15 @@ USERS = [
 ]
 
 EVENTS = [
-    ("Sunrise Hike at Bear Mountain", "Meet at the trailhead for a casual sunrise hike.", "Bear Mountain, NY"),
-    ("Saturday Farmers Market Meetup", "Grab coffee and wander the stalls together.", "Union Square, NYC"),
-    ("Pickup Soccer in the Park", "All levels welcome. Bring water.", "Central Park, NYC"),
-    ("Kayaking on the Hudson", "Gear provided. Beginners welcome.", "Hudson River, NY"),
+    ("Sunrise Hike at Bear Mountain", "Meet at the trailhead for a casual sunrise hike.", "Bear Mountain, NY", "Outdoor"),
+    ("Saturday Farmers Market Meetup", "Grab coffee and wander the stalls together.", "Union Square, NYC", "Food"),
+    ("Pickup Soccer in the Park", "All levels welcome. Bring water.", "Central Park, NYC", "Sports"),
+    ("Kayaking on the Hudson", "Gear provided. Beginners welcome.", "Hudson River, NY", "Outdoor"),
 ]
 
 
 def main():
-    models.Base.metadata.create_all(bind=engine)
+    init_db()
     db = SessionLocal()
     try:
         users = []
@@ -41,24 +42,21 @@ def main():
                 db.flush()
             users.append(user)
 
-        for i, (title, desc, location) in enumerate(EVENTS):
+        for i, (title, desc, location, category) in enumerate(EVENTS):
             if db.query(models.Event).filter(models.Event.title == title).first():
                 continue
-            kwargs = {
-                "title": title,
-                "description": desc,
-                "creator_user_id": users[i % len(users)].id,
-            }
-            optional = {
-                "location": location,
-                "latitude": 40.7 + i * 0.01,
-                "longitude": -74.0 + i * 0.01,
-                "start_time": datetime.utcnow() + timedelta(days=i + 1),
-            }
-            for key, value in optional.items():
-                if hasattr(models.Event, key):
-                    kwargs[key] = value
-            db.add(models.Event(**kwargs))
+            start_time = datetime.utcnow() + timedelta(days=i + 1)
+            db.add(models.Event(
+                title=title,
+                description=desc,
+                category=category,
+                creator_user_id=users[i % len(users)].id,
+                location_name=location,
+                latitude=40.7 + i * 0.01,
+                longitude=-74.0 + i * 0.01,
+                start_time=start_time,
+                end_time=start_time + timedelta(hours=2),
+            ))
 
         db.commit()
         print(f"Seeded. Log in with demo@loop.dev / {DEMO_PASSWORD}")

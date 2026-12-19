@@ -15,9 +15,12 @@ def _require(name: str) -> str:
 
 
 DATABASE_URL = _require("DATABASE_URL")
-# Hosts like Neon/Heroku hand out "postgres://", which SQLAlchemy 2 rejects.
-if DATABASE_URL.startswith("postgres://"):
-    DATABASE_URL = "postgresql://" + DATABASE_URL[len("postgres://"):]
+# Hosts hand out "postgres://" or "postgresql://". Name the driver from
+# requirements.txt explicitly, because SQLAlchemy's default differs by version.
+for _prefix in ("postgres://", "postgresql://"):
+    if DATABASE_URL.startswith(_prefix):
+        DATABASE_URL = "postgresql+psycopg2://" + DATABASE_URL[len(_prefix):]
+        break
 
 SECRET_KEY = _require("SECRET_KEY")
 

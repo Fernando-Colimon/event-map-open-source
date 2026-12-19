@@ -1,8 +1,9 @@
 "use client";
 
-import Link from "next/link";
-import { MapPin, Users, Calendar, Compass, ArrowRight } from "lucide-react";
 import { useEffect, useRef } from "react";
+import Link from "next/link";
+import Navbar from "@/components/Navbar";
+import { ArrowRight, CalendarDays, MapPin, Users } from "lucide-react";
 
 const events = [
   { title: "Music in the Park", location: "Central Park", time: "Sat · 6:00 PM", tag: "Free", color: "from-[#FF6B35] to-[#F7931E]", tagColor: "text-[#FF6B35] bg-[#FFF0E8]" },
@@ -20,7 +21,7 @@ export default function Home() {
 
   useEffect(() => {
     const el = scrollRef.current;
-    if (!el) return;
+    if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     let frame;
     let pos = 0;
 
@@ -36,130 +37,79 @@ export default function Home() {
   }, []);
 
   return (
-    <main className="min-h-screen bg-[#FFF8F4] flex flex-col">
+    <>
+      <Navbar />
+      <main className="min-h-screen bg-background px-4 pb-20 pt-12 text-zinc-900">
+        <section className="mx-auto max-w-7xl">
+          <div className="overflow-hidden rounded-[1.75rem] brand-gradient px-6 py-16 text-center text-white sm:px-10 sm:py-20 lg:py-24 animate-enter">
+            <div className="mx-auto max-w-3xl">
+              <p className="text-sm font-bold uppercase tracking-[0.17em] text-white/80">Loop</p>
+              <h1 className="mt-5 text-4xl font-extrabold tracking-[-0.045em] sm:text-5xl lg:text-6xl">
+                Get outside.
+                <span className="block">Find your people.</span>
+              </h1>
+              <p className="mx-auto mt-5 max-w-2xl text-base leading-7 text-white/85 sm:text-lg">
+                Loop connects you with local events, outdoor adventures, and the people who love them. Browse events on a map, invite friends, and make every weekend count.
+              </p>
 
-      {/* Navbar */}
-      <nav className="w-full px-6 py-5 flex items-center justify-between border-b border-orange-100">
-        <span className="text-xl font-bold bg-gradient-to-r from-[#FF6B35] to-[#F7931E] bg-clip-text text-transparent">
-          Loop
-        </span>
-        <div className="flex items-center gap-3">
-          <Link href="/login" className="text-sm text-gray-500 hover:text-gray-900 transition-colors">
-            Sign in
-          </Link>
-          <Link
-            href="/register"
-            className="text-sm bg-gradient-to-r from-[#FF6B35] to-[#F7931E] text-white px-5 py-2 rounded-xl font-medium hover:opacity-90 transition-opacity"
-          >
-            Get started
-          </Link>
-        </div>
-      </nav>
-
-      {/* Hero */}
-      <section className="flex-1 flex flex-col items-center justify-center text-center px-6 py-20">
-
-        {/* Badge */}
-        <div className="inline-flex items-center gap-2 bg-white border border-orange-100 text-[#FF6B35] text-xs font-medium px-4 py-2 rounded-full mb-8 shadow-sm">
-          <MapPin size={12} />
-          Discover what&apos;s happening near you
-        </div>
-
-        {/* Heading */}
-        <h1 className="text-5xl md:text-6xl font-bold text-gray-900 leading-tight mb-5 max-w-2xl">
-          Get outside.{" "}
-          <span className="bg-gradient-to-r from-[#FF6B35] to-[#F7931E] bg-clip-text text-transparent">
-            Find your people.
-          </span>
-        </h1>
-
-        {/* Subheading */}
-        <p className="text-lg text-gray-400 max-w-lg mb-10 leading-relaxed">
-          Loop connects you with local events, outdoor adventures, and the people who love them. Browse events on a map, invite friends, and make every weekend count.
-        </p>
-
-        {/* CTA Buttons */}
-        <div className="flex flex-col sm:flex-row gap-3 mb-20">
-          <Link
-            href="/register"
-            className="inline-flex items-center gap-2 bg-gradient-to-r from-[#FF6B35] to-[#F7931E] text-white px-8 py-4 rounded-2xl text-sm font-medium hover:opacity-90 transition-opacity shadow-lg shadow-orange-100"
-          >
-            Start exploring <ArrowRight size={16} />
-          </Link>
-          <Link
-            href="/login"
-            className="inline-flex items-center gap-2 bg-white text-gray-600 px-8 py-4 rounded-2xl text-sm font-medium border border-gray-200 hover:border-gray-300 transition-colors"
-          >
-            Sign in
-          </Link>
-        </div>
-
-        {/* Feature pills */}
-        <div className="flex flex-wrap justify-center gap-3 mb-16">
-          {[
-            { icon: <MapPin size={14} />, label: "Interactive map" },
-            { icon: <Users size={14} />, label: "Friends & invites" },
-            { icon: <Calendar size={14} />, label: "Local events" },
-            { icon: <Compass size={14} />, label: "Outdoor adventures" },
-          ].map((item) => (
-            <div
-              key={item.label}
-              className="inline-flex items-center gap-2 bg-white border border-gray-100 text-gray-500 text-sm px-4 py-2 rounded-full shadow-sm"
-            >
-              <span className="text-[#FF6B35]">{item.icon}</span>
-              {item.label}
-            </div>
-          ))}
-        </div>
-
-      </section>
-
-            {/* Scrolling events strip */}
-      <div className="relative pb-10">
-        <p className="text-center text-xs text-gray-300 uppercase tracking-widest mb-4">
-          Events happening now
-        </p>
-
-        {/* Fade edges */}
-        <div className="absolute left-0 top-8 bottom-0 w-24 bg-gradient-to-r from-[#FFF8F4] to-transparent z-10 pointer-events-none" />
-        <div className="absolute right-0 top-8 bottom-0 w-24 bg-gradient-to-l from-[#FFF8F4] to-transparent z-10 pointer-events-none" />
-
-        <div
-          ref={scrollRef}
-          className="flex gap-3 overflow-hidden"
-          style={{ scrollbarWidth: "none", paddingLeft: "96px", paddingRight: "96px" }}
-        >
-          {[...events, ...events].map((event, i) => (
-            <div
-              key={i}
-              className="flex-shrink-0 bg-white rounded-2xl border border-gray-100 overflow-hidden shadow-sm"
-              style={{ width: "calc((100vw - 240px) / 5)" }}
-            >
-              <div className={`h-32 bg-gradient-to-br ${event.color}`} />
-              <div className="p-3">
-                <span className={`text-xs font-medium px-2 py-1 rounded-full ${event.tagColor}`}>
-                  {event.tag}
-                </span>
-                <p className="text-sm font-medium text-gray-900 mt-2 leading-tight">{event.title}</p>
-                <div className="flex items-center gap-1 mt-1">
-                  <MapPin size={10} className="text-gray-300" />
-                  <p className="text-xs text-gray-400">{event.location}</p>
+              <div className="mx-auto mt-8 flex max-w-2xl flex-col gap-3 rounded-2xl bg-white p-2 shadow-[0_12px_32px_rgba(35,18,84,0.18)] sm:flex-row">
+                <div className="flex flex-1 items-center gap-3 px-4 py-3 text-left text-zinc-500">
+                  <MapPin size={19} className="text-zinc-400" />
+                  <span className="text-sm sm:text-base">Events, friends, and places near you</span>
                 </div>
-                <div className="flex items-center gap-1 mt-1">
-                  <Calendar size={10} className="text-gray-300" />
-                  <p className="text-xs text-gray-400">{event.time}</p>
-                </div>
+                <Link href="/register" className="group inline-flex items-center justify-center gap-2 rounded-xl bg-brand-700 px-5 py-3 font-bold text-white transition hover:bg-brand-800">
+                  Start exploring
+                  <ArrowRight size={17} className="transition-transform group-hover:translate-x-1" />
+                </Link>
               </div>
             </div>
-          ))}
-        </div>
-      </div>
+          </div>
 
-      {/* Footer */}
-      <footer className="text-center py-6 text-xs text-gray-300 border-t border-orange-50">
-        © 2026 Loop · Open source
-      </footer>
+          <div className="mx-auto mt-14 max-w-6xl">
+            <div className="mb-7 max-w-2xl">
+              <h2 className="text-3xl font-extrabold tracking-tight text-zinc-900">Everything happening, minus the clutter.</h2>
+              <p className="mt-3 leading-7 text-zinc-500">A simple way to find a plan, invite someone, or see what&apos;s close.</p>
+            </div>
 
-    </main>
+            <div className="grid gap-5 md:grid-cols-3">
+              {[
+                { icon: CalendarDays, title: "Find something to do", text: "Browse events without digging through a dozen different apps." },
+                { icon: MapPin, title: "See it on the map", text: "Jump from a list of plans to the places they're actually happening." },
+                { icon: Users, title: "Bring your friends", text: "Keep invites and your social plans connected to the event itself." },
+              ].map(({ icon: Icon, title, text }) => (
+                <div key={title} className="card-lift rounded-2xl border border-zinc-200 bg-white p-6">
+                  <div className="mb-5 grid h-11 w-11 place-items-center rounded-xl bg-leaf-100 text-leaf-700">
+                    <Icon size={21} />
+                  </div>
+                  <h3 className="text-lg font-bold text-zinc-900">{title}</h3>
+                  <p className="mt-2 leading-6 text-zinc-500">{text}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section className="relative mx-auto mt-16 max-w-7xl overflow-hidden">
+          <h2 className="mb-5 text-center text-sm font-bold text-brand-700">The kind of plans you&apos;ll find</h2>
+          <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-16 bg-gradient-to-r from-background to-transparent" />
+          <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-16 bg-gradient-to-l from-background to-transparent" />
+          <div ref={scrollRef} className="flex gap-4 overflow-hidden">
+            {[...events, ...events].map((event, i) => (
+              <div key={i} aria-hidden={i >= events.length} className="w-56 shrink-0 overflow-hidden rounded-2xl border border-zinc-200 bg-white">
+                <div className={`h-28 bg-gradient-to-br ${event.color}`} />
+                <div className="p-4">
+                  <span className={`rounded-full px-2 py-1 text-xs font-bold ${event.tagColor}`}>{event.tag}</span>
+                  <p className="mt-3 font-bold leading-tight text-zinc-900">{event.title}</p>
+                  <p className="mt-2 flex items-center gap-1.5 text-xs text-zinc-500"><MapPin size={12} />{event.location}</p>
+                  <p className="mt-1 flex items-center gap-1.5 text-xs text-zinc-500"><CalendarDays size={12} />{event.time}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <footer className="mt-16 text-center text-xs text-zinc-500">© 2026 Loop · Open source</footer>
+      </main>
+    </>
   );
 }

@@ -5,7 +5,7 @@ Thanks for helping out. Set the project up with the Quick start in the [README](
 ## Workflow
 
 1. Pick something from [docs/ROADMAP.md](docs/ROADMAP.md) or an open issue. Comment so nobody doubles up.
-2. Branch from `main`: `feature/short-name`, `fix/short-name`, or `docs/short-name`.
+2. Fork the repo (teammates can branch directly), then branch from `main`: `feature/short-name`, `fix/short-name`, or `docs/short-name`.
 3. Keep PRs small and focused on one thing.
 4. Open a PR using the template. CI must pass and one teammate must review before merging.
 
@@ -21,7 +21,7 @@ Thanks for helping out. Set the project up with the Quick start in the [README](
 **Backend**
 - Routes go in `api/routers/`, request/response shapes in `schemas.py`, tables in `models.py`.
 - Protect routes with `Depends(get_current_user)`.
-- The database has no migrations yet, so changing a model means dropping and recreating tables locally (see ROADMAP for the Alembic task). Call this out in your PR.
+- New tables are created when the API starts. For a new column on an existing table, also add it to `ADDED_COLUMNS` in `api/db_setup.py`. Renames, type changes and removals need a manual migration. Call out any model change in your PR.
 - Check your endpoint at http://127.0.0.1:8010/docs.
 
 ## Secrets

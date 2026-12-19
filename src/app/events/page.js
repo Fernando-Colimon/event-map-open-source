@@ -5,67 +5,49 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/hooks/useAuth";
 import { getEvents, deleteEvent } from "@/lib/api";
-import { MoreVertical, Trash2, MapPin, Clock, Search, Plus, Users, Music, Utensils, Dumbbell, Palette, TreePine, Camera } from "lucide-react";
-
-const categories = [
-  { label: "All",      icon: null },
-  { label: "Outdoor",  icon: TreePine },
-  { label: "Music",    icon: Music },
-  { label: "Food",     icon: Utensils },
-  { label: "Sports",   icon: Dumbbell },
-  { label: "Art",      icon: Palette },
-  { label: "Social",   icon: Users },
-  { label: "Photo",    icon: Camera },
-];
-
-const gradients = [
-  "from-[#FF6B35] to-[#F7931E]",
-  "from-[#2ECC71] to-[#27AE60]",
-  "from-[#3498DB] to-[#2980B9]",
-  "from-[#9B59B6] to-[#8E44AD]",
-  "from-[#E74C3C] to-[#C0392B]",
-  "from-[#F39C12] to-[#D68910]",
-  "from-[#1ABC9C] to-[#17A589]",
-];
+import { categories } from "@/lib/categories";
+import EventBanner from "@/components/EventBanner";
+import EventDetails from "@/components/EventDetails";
+import { CalendarDays, Clock3, MapPin, MoreVertical, Plus, Search, Trash2, Users } from "lucide-react";
 
 export default function EventsPage() {
   useAuth();
   const router = useRouter();
   const [events, setEvents] = useState([]);
-  const [filtered, setFiltered] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [loadingEvents, setLoadingEvents] = useState(true);
+  const [eventError, setEventError] = useState("");
   const [deletingId, setDeletingId] = useState(null);
   const [openMenuId, setOpenMenuId] = useState(null);
   const [selectedEvent, setSelectedEvent] = useState(null);
   const [search, setSearch] = useState("");
   const [activeCategory, setActiveCategory] = useState("All");
+  const [currentUserId, setCurrentUserId] = useState(null);
 
   useEffect(() => {
-    async function load() {
+    const token = localStorage.getItem("token");
+    if (!token) {
+      router.push("/login");
+      return;
+    }
+    async function loadEvents() {
       try {
-        const data = await getEvents();
-        setEvents(data);
-        setFiltered(data);
+        setEvents(await getEvents());
+        setCurrentUserId(Number(localStorage.getItem("currentUserId")));
       } catch (err) {
-        setError("Failed to load events");
+        setEventError("Failed to load events");
+        console.error(err);
       } finally {
-        setLoading(false);
+        setLoadingEvents(false);
       }
     }
-    load();
-  }, []);
+    loadEvents();
+  }, [router]);
 
-  useEffect(() => {
-    let result = events;
-    if (search) {
-      result = result.filter(e =>
-        e.title.toLowerCase().includes(search.toLowerCase()) ||
-        e.location_name.toLowerCase().includes(search.toLowerCase())
-      );
-    }
-    setFiltered(result);
-  }, [search, events]);
+  function handleChange(updated) {
+    setEvents((current) => current.map((event) => (event.id === updated.id ? updated : event)));
+    // Only refresh the popup if it is still showing this event
+    setSelectedEvent((current) => (current?.id === updated.id ? updated : current));
+  }
 
   async function handleDelete(eventId) {
     if (!confirm("Are you sure you want to delete this event?")) return;
@@ -73,251 +55,157 @@ export default function EventsPage() {
     setOpenMenuId(null);
     try {
       await deleteEvent(eventId);
-      setEvents(events.filter(e => e.id !== eventId));
-    } catch {
+      setEvents(events.filter((e) => e.id !== eventId));
+    } catch (err) {
       alert("Failed to delete event");
+      console.error(err);
     } finally {
       setDeletingId(null);
     }
   }
 
+  const query = search.trim().toLowerCase();
+  const filtered = events.filter(
+    (event) =>
+      (activeCategory === "All" || event.category === activeCategory) &&
+      (event.title.toLowerCase().includes(query) || event.location_name.toLowerCase().includes(query))
+  );
+
+  const formatDate = (value) => new Date(value).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" });
+  const formatTime = (value) => new Date(value).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+
   return (
-    <main className="min-h-screen bg-[#FFF8F4] pb-24">
-
-      {/* Top bar */}
-      <div className="sticky top-0 z-20 bg-[#FFF8F4] border-b border-orange-50 px-4 pt-5 pb-3">
-
-        {/* Header row */}
-        <div className="flex items-center justify-between mb-4">
+    <main className="min-h-screen bg-background px-4 pb-32 pt-9">
+      <div className="mx-auto w-full max-w-5xl">
+        <div className="mb-8 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between animate-enter">
           <div>
-            <h1 className="text-2xl font-bold text-gray-900">Events</h1>
-            <p className="text-xs text-gray-400">{filtered.length} events near you</p>
+            <p className="text-sm font-bold text-brand-700">Loop events</p>
+            <h1 className="mt-1 text-4xl font-extrabold tracking-tight text-zinc-900">What&apos;s happening</h1>
+            <p className="mt-2 text-zinc-500">Pick a plan. The hard part is deciding which one.</p>
           </div>
-          <Link
-            href="/create-event"
-            className="inline-flex items-center gap-1.5 bg-gradient-to-r from-[#FF6B35] to-[#F7931E] text-white text-xs font-medium px-4 py-2.5 rounded-xl hover:opacity-90 transition-opacity"
-          >
-            <Plus size={14} /> Create
+
+          <Link href="/create-event" className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand-700 px-5 py-3 font-bold text-white transition hover:bg-brand-800">
+            <Plus size={18} />
+            Create event
           </Link>
         </div>
 
-        {/* Search bar */}
-        <div className="relative mb-4">
-          <Search size={15} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-300" />
-          <input
-            type="text"
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-            placeholder="Search events, places..."
-            className="w-full pl-10 pr-4 py-3 rounded-2xl bg-white border border-gray-100 text-sm text-gray-900 placeholder:text-gray-300 focus:outline-none focus:ring-2 focus:ring-[#FF6B35] focus:border-transparent shadow-sm"
-          />
+        <div className="mb-7 inline-flex rounded-xl border border-zinc-200 bg-white p-1">
+          <span className="rounded-lg bg-brand-700 px-4 py-2 text-sm font-semibold text-white">Events</span>
+          <Link href="/friends" className="rounded-lg px-4 py-2 text-sm font-semibold text-zinc-500 transition hover:bg-zinc-100 hover:text-zinc-900">Friends</Link>
+          <Link href="/invites" className="rounded-lg px-4 py-2 text-sm font-semibold text-zinc-500 transition hover:bg-zinc-100 hover:text-zinc-900">Invites</Link>
         </div>
 
-        {/* Category icons */}
-        <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
-          {categories.map(({ label, icon: Icon }) => (
+        <div className="relative mb-4">
+          <Search size={17} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400" />
+          <input type="search" aria-label="Search events" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search events or places" className="field field-icon" />
+        </div>
+
+        <div className="mb-7 flex gap-2 overflow-x-auto pb-1 sm:flex-wrap">
+          {[{ label: "All" }, ...categories].map(({ label, icon: Icon }) => (
             <button
               key={label}
+              aria-pressed={activeCategory === label}
               onClick={() => setActiveCategory(label)}
-              className={`flex-shrink-0 flex flex-col items-center gap-1 px-4 py-2 rounded-xl text-xs font-medium transition-all ${
-                activeCategory === label
-                  ? "bg-gradient-to-r from-[#FF6B35] to-[#F7931E] text-white shadow-sm"
-                  : "bg-white border border-gray-100 text-gray-500"
+              className={`inline-flex shrink-0 items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition ${
+                activeCategory === label ? "border-leaf-700 bg-leaf-700 text-white" : "border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300"
               }`}
             >
-              {Icon && <Icon size={16} />}
+              {Icon && <Icon size={15} />}
               {label}
             </button>
           ))}
         </div>
-      </div>
 
-      {/* Events list */}
-      <div className="px-4 pt-4 space-y-3">
-
-        {loading && (
-          <div className="flex flex-col gap-3">
-            {[1,2,3].map(i => (
-              <div key={i} className="bg-white rounded-2xl h-32 animate-pulse border border-gray-100" />
+        {loadingEvents && (
+          <div className="grid gap-5 md:grid-cols-2">
+            {[0, 1, 2, 3].map((item) => (
+              <div key={item} className="rounded-2xl border border-zinc-200 bg-white p-6">
+                <div className="skeleton h-5 w-24 rounded-full" />
+                <div className="skeleton mt-5 h-7 w-2/3 rounded-lg" />
+                <div className="skeleton mt-3 h-4 w-full rounded-lg" />
+                <div className="skeleton mt-2 h-4 w-4/5 rounded-lg" />
+                <div className="skeleton mt-6 h-16 w-full rounded-xl" />
+              </div>
             ))}
           </div>
         )}
 
-        {error && (
-          <div className="text-center py-12">
-            <p className="text-red-400 text-sm">{error}</p>
+        {eventError && <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm font-medium text-red-700">{eventError}</div>}
+
+        {!loadingEvents && !eventError && events.length === 0 && (
+          <div className="rounded-2xl border border-zinc-200 bg-white p-10 text-center">
+            <div className="mx-auto grid h-14 w-14 place-items-center rounded-xl bg-brand-100 text-brand-700"><CalendarDays /></div>
+            <h2 className="mt-5 text-xl font-bold text-zinc-900">Nothing here yet</h2>
+            <p className="mx-auto mt-2 max-w-sm text-zinc-500">Create the first event and give people somewhere to be.</p>
           </div>
         )}
 
-        {!loading && !error && filtered.length === 0 && (
-          <div className="text-center py-16">
-            <p className="text-gray-400 text-sm">No events found</p>
-            <Link href="/create-event" className="text-[#FF6B35] text-sm font-medium mt-2 inline-block">
-              Create the first one →
-            </Link>
-          </div>
+        {!loadingEvents && !eventError && events.length > 0 && filtered.length === 0 && (
+          <p className="rounded-2xl border border-zinc-200 bg-white p-9 text-center text-zinc-500">No events match. Try another category or search.</p>
         )}
 
-        {!loading && !error && filtered.map((event, i) => (
-          <div
-            key={event.id}
-            onClick={() => setSelectedEvent(event)}
-            className="bg-white rounded-2xl border border-gray-100 overflow-hidden shadow-sm flex relative cursor-pointer hover:shadow-md transition-shadow"
-          >
-            {/* Color strip */}
-            <div className={`w-2 flex-shrink-0 bg-gradient-to-b ${gradients[i % gradients.length]}`} />
+        {!loadingEvents && !eventError && filtered.length > 0 && (
+          <div className="grid gap-5 md:grid-cols-2">
+            {filtered.map((event, index) => (
+              <article key={event.id} className="card-lift relative rounded-2xl border border-zinc-200 bg-white animate-enter" style={{ animationDelay: `${Math.min(index * 45, 260)}ms` }}>
+                <EventBanner category={event.category} bannerId={event.banner_id} className="h-32 rounded-t-2xl" />
 
-            {/* Content */}
-            <div className="flex-1 p-4">
-              <div className="flex items-start justify-between gap-2">
-                <div className="flex-1">
-                  <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${
-                    event.visibility === "public"
-                      ? "bg-[#FFF0E8] text-[#FF6B35]"
-                      : event.visibility === "invite_only"
-                      ? "bg-[#F5EEF8] text-[#8E44AD]"
-                      : "bg-[#E8F8EF] text-[#27AE60]"
-                  }`}>
-                    {event.visibility}
-                  </span>
-                  <h2 className="text-base font-semibold text-gray-900 mt-1">{event.title}</h2>
-                  <p className="text-xs text-gray-400 mt-0.5 line-clamp-2">
-                    {event.description || "No description provided."}
-                  </p>
-                </div>
+                {event.creator_user_id === currentUserId && (
+                  <div className="absolute right-4 top-4 z-10">
+                    <button aria-label="Event options" onClick={() => setOpenMenuId(openMenuId === event.id ? null : event.id)} className="rounded-full bg-white p-2 text-zinc-600 transition hover:bg-zinc-100">
+                      <MoreVertical size={18} />
+                    </button>
+                    {openMenuId === event.id && (
+                      <div className="absolute right-0 z-20 mt-1 w-36 rounded-xl border border-zinc-200 bg-white p-1 shadow-xl">
+                        <button onClick={() => handleDelete(event.id)} disabled={deletingId === event.id} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-red-600 hover:bg-red-50 disabled:opacity-50">
+                          <Trash2 size={14} />
+                          {deletingId === event.id ? "Deleting..." : "Delete"}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
 
-                {/* Menu */}
-                <div className="relative flex-shrink-0">
-                  <button
-                    onClick={() => setOpenMenuId(openMenuId === event.id ? null : event.id)}
-                    className="p-1.5 rounded-lg hover:bg-gray-100 transition-colors"
-                  >
-                    <MoreVertical size={15} className="text-gray-400" />
-                  </button>
-                  {openMenuId === event.id && (
-                    <div className="absolute right-0 mt-1 w-36 bg-white border border-gray-100 rounded-xl shadow-lg z-10">
-                      <button
-                        onClick={() => handleDelete(event.id)}
-                        disabled={deletingId === event.id}
-                        className="flex items-center gap-2 w-full px-3 py-2.5 text-xs text-red-500 hover:bg-red-50 rounded-xl transition-colors"
-                      >
-                        <Trash2 size={13} />
-                        {deletingId === event.id ? "Deleting..." : "Delete event"}
-                      </button>
+                <div className="p-6">
+                  <div className="mb-5 flex items-start gap-4">
+                    <div className="rounded-xl bg-brand-100 px-3 py-2 text-center text-brand-700">
+                      <div className="text-[10px] font-black uppercase">{new Date(event.start_time).toLocaleDateString([], { month: "short" })}</div>
+                      <div className="text-2xl font-black leading-none">{new Date(event.start_time).getDate()}</div>
                     </div>
-                  )}
-                </div>
-              </div>
+                    <div>
+                      <div className="flex flex-wrap gap-1.5 text-xs font-bold">
+                        <span className="rounded-full bg-brand-100 px-2.5 py-1 text-brand-700">{event.category}</span>
+                        <span className="rounded-full bg-zinc-100 px-2.5 py-1 capitalize text-zinc-600">{event.visibility.replace("_", " ")}</span>
+                        {event.is_attending && <span className="rounded-full bg-leaf-100 px-2.5 py-1 text-leaf-800">Going</span>}
+                      </div>
+                      <h2 className="mt-2 text-xl font-bold leading-tight text-zinc-900"><button onClick={() => setSelectedEvent(event)} className="text-left after:absolute after:inset-0 after:rounded-2xl">{event.title}</button></h2>
+                    </div>
+                  </div>
 
-              {/* Meta */}
-              <div className="flex items-center gap-4 mt-3">
-                <div className="flex items-center gap-1">
-                  <MapPin size={12} className="text-[#FF6B35]" />
-                  <span className="text-xs text-gray-400">{event.location_name}</span>
+                  <p className="line-clamp-2 min-h-12 text-sm leading-6 text-zinc-500">{event.description || "No description provided."}</p>
+
+                  <div className="mt-5 grid gap-3 rounded-xl bg-zinc-50 p-4 text-sm text-zinc-700">
+                    <div className="flex items-center gap-3"><CalendarDays size={16} className="shrink-0 text-leaf-700" /><span>{formatDate(event.start_time)}</span></div>
+                    <div className="flex items-center gap-3"><Clock3 size={16} className="shrink-0 text-leaf-700" /><span>{formatTime(event.start_time)} – {formatTime(event.end_time)}</span></div>
+                    <div className="flex items-center gap-3"><MapPin size={16} className="shrink-0 text-leaf-700" /><span className="truncate">{event.location_name}</span></div>
+                    <div className="flex items-center gap-3"><Users size={16} className="shrink-0 text-leaf-700" /><span>{event.attending_count} going{event.capacity ? ` · ${event.capacity} spots` : ""}</span></div>
+                  </div>
                 </div>
-                <div className="flex items-center gap-1">
-                  <Clock size={12} className="text-[#FF6B35]" />
-                  <span className="text-xs text-gray-400">
-                    {new Date(event.start_time).toLocaleDateString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}
-                  </span>
-                </div>
-              </div>
-            </div>
+              </article>
+            ))}
           </div>
-        ))}
+        )}
       </div>
-      {/* Event detail popup */}
-        {selectedEvent && (
-          <div
-            className="fixed inset-0 bg-black bg-opacity-40 z-50 flex items-end sm:items-center justify-center p-4"
-            onClick={() => setSelectedEvent(null)}
-          >
-            <div
-              className="bg-white rounded-3xl w-full max-w-md overflow-hidden shadow-xl"
-              onClick={e => e.stopPropagation()}
-            >
-              {/* Color header */}
-              <div className={`h-32 bg-gradient-to-br ${gradients[events.indexOf(selectedEvent) % gradients.length]} relative`}>
-                <button
-                  onClick={() => setSelectedEvent(null)}
-                  className="absolute top-4 right-4 bg-white bg-opacity-20 text-black rounded-full w-8 h-8 flex items-center justify-center hover:bg-opacity-30 transition"
-                >
-                  ✕
-                </button>
-                <div className="absolute bottom-4 left-4">
-                  <span className={`text-xs font-medium px-2 py-1 rounded-full ${
-                    selectedEvent.visibility === "public"
-                      ? "bg-[#FFF0E8] text-[#FF6B35]"
-                      : selectedEvent.visibility === "invite_only"
-                      ? "bg-[#F5EEF8] text-[#8E44AD]"
-                      : "bg-[#E8F8EF] text-[#27AE60]"
-                  }`}>
-                    {selectedEvent.visibility}
-                  </span>
-                </div>
-              </div>
 
-              {/* Content */}
-              <div className="p-5">
-                <h2 className="text-xl font-bold text-gray-900 mb-1">{selectedEvent.title}</h2>
-                <p className="text-sm text-gray-400 mb-4 leading-relaxed">
-                  {selectedEvent.description || "No description provided."}
-                </p>
-
-                {/* Details */}
-                <div className="space-y-2 mb-4">
-                  <div className="flex items-center gap-3 text-sm text-gray-600">
-                    <div className="w-8 h-8 rounded-xl bg-[#FFF0E8] flex items-center justify-center flex-shrink-0">
-                      <MapPin size={14} className="text-[#FF6B35]" />
-                    </div>
-                    {selectedEvent.location_name}
-                  </div>
-                  <div className="flex items-center gap-3 text-sm text-gray-600">
-                    <div className="w-8 h-8 rounded-xl bg-[#FFF0E8] flex items-center justify-center flex-shrink-0">
-                      <Clock size={14} className="text-[#FF6B35]" />
-                    </div>
-                    {new Date(selectedEvent.start_time).toLocaleDateString("en-US", {
-                      weekday: "long", month: "long", day: "numeric",
-                      hour: "2-digit", minute: "2-digit"
-                    })}
-                  </div>
-                  <div className="flex items-center gap-3 text-sm text-gray-600">
-                    <div className="w-8 h-8 rounded-xl bg-[#FFF0E8] flex items-center justify-center flex-shrink-0">
-                      <Users size={14} className="text-[#FF6B35]" />
-                    </div>
-                    {selectedEvent.capacity ? `${selectedEvent.capacity} spots available` : "Unlimited capacity"}
-                  </div>
-                </div>
-
-                {/* Attending count placeholder */}
-                <div className="bg-[#FFF8F4] rounded-2xl p-4 mb-4 flex items-center justify-between">
-                  <div>
-                    <p className="text-xs text-gray-400">Attending</p>
-                    <p className="text-2xl font-bold text-gray-900">0</p>
-                  </div>
-                  <div className="flex -space-x-2">
-                    {[...Array(3)].map((_, i) => (
-                      <div key={i} className="w-8 h-8 rounded-full bg-gradient-to-br from-[#FF6B35] to-[#F7931E] border-2 border-white" />
-                    ))}
-                  </div>
-                </div>
-
-                {/* Action buttons */}
-                <div className="flex gap-3">
-                  <button className="flex-1 bg-gradient-to-r from-[#FF6B35] to-[#F7931E] text-white py-3 rounded-2xl text-sm font-medium hover:opacity-90 transition-opacity">
-                    RSVP — I&apos;m going
-                  </button>
-                  <Link
-                    href="/map"
-                    className="w-12 h-12 bg-[#FFF0E8] rounded-2xl flex items-center justify-center flex-shrink-0 hover:bg-orange-100 transition-colors"
-                  >
-                    <MapPin size={18} className="text-[#FF6B35]" />
-                  </Link>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
+      {selectedEvent && (
+        <EventDetails
+          event={selectedEvent}
+          isOwner={selectedEvent.creator_user_id === currentUserId}
+          onClose={() => setSelectedEvent(null)}
+          onChange={handleChange}
+        />
+      )}
     </main>
   );
 }

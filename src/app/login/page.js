@@ -1,14 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { loginUser } from "@/lib/api";
 import Link from "next/link";
-import { Mail, Lock, ArrowRight } from "lucide-react";
+import { ArrowRight, MapPinned } from "lucide-react";
 
 export default function LoginPage() {
-  const router = useRouter();
-
   const [formData, setFormData] = useState({ email: "", password: "" });
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
@@ -21,7 +18,6 @@ export default function LoginPage() {
     e.preventDefault();
     setLoading(true);
     setMessage("");
-
     try {
       const result = await loginUser(formData);
       localStorage.removeItem("token");
@@ -31,113 +27,53 @@ export default function LoginPage() {
       }`;
       localStorage.setItem("token", result.access_token);
       localStorage.setItem("currentUserId", String(result.user_id));
-      await new Promise(resolve => setTimeout(resolve, 100));
       window.location.href = "/events";
     } catch (error) {
-      setMessage(error.message || "Failed to sign in");
+      setMessage(`Error: ${error.message || "Failed to sign in"}`);
     } finally {
       setLoading(false);
     }
   }
 
   return (
-    <main className="min-h-screen bg-[#FFF8F4] flex">
-
-      {/* Left panel — branding */}
-      <div className="hidden md:flex flex-col justify-between w-1/2 bg-gradient-to-br from-[#FF6B35] to-[#F7931E] p-12">
-        <span className="text-2xl font-bold text-white">Loop</span>
-
-        <div>
-          <h2 className="text-4xl font-bold text-white leading-tight mb-4">
-            The world is out there.<br />Go find it.
-          </h2>
-          <p className="text-orange-100 text-base leading-relaxed">
-            Discover events near you, connect with friends, and make every day an adventure.
-          </p>
+    <main className="min-h-screen bg-background px-4 py-12">
+      <div className="mx-auto grid max-w-5xl overflow-hidden rounded-[1.75rem] border border-zinc-200 bg-white shadow-[0_18px_50px_rgba(24,24,27,0.08)] md:grid-cols-[0.9fr_1.1fr]">
+        <div className="hidden brand-gradient p-10 text-white md:flex md:flex-col md:justify-between">
+          <Link href="/" className="flex items-center gap-2.5 font-extrabold"><MapPinned size={20} /> Loop</Link>
+          <div>
+            <p className="text-3xl font-extrabold tracking-tight">Good plans are closer than you think.</p>
+            <p className="mt-3 text-sm leading-6 text-white/80">Sign in to get back to your map, events, and friends.</p>
+          </div>
         </div>
 
-        <div className="flex gap-3">
-          {["Music", "Outdoors", "Food", "Art", "Sports"].map((tag) => (
-            <span key={tag} className="text-xs text-white border border-white border-opacity-40 px-3 py-1 rounded-full">
-              {tag}
-            </span>
-          ))}
-        </div>
-      </div>
+        <div className="p-7 sm:p-10">
+          <Link href="/" className="mb-8 inline-flex items-center gap-2 text-sm font-extrabold text-zinc-900 md:hidden"><MapPinned size={18} /> Loop</Link>
+          <p className="text-sm font-bold text-brand-700">Welcome back</p>
+          <h1 className="mt-1 text-3xl font-extrabold tracking-tight text-zinc-900">Sign in</h1>
+          <p className="mt-2 text-sm text-zinc-500">Pick up where you left off.</p>
 
-      {/* Right panel — form */}
-      <div className="flex-1 flex flex-col items-center justify-center px-8 py-16">
-        <div className="w-full max-w-sm">
-
-          {/* Mobile logo */}
-          <span className="md:hidden text-xl font-bold bg-gradient-to-r from-[#FF6B35] to-[#F7931E] bg-clip-text text-transparent block mb-8">
-            Loop
-          </span>
-
-          <h1 className="text-2xl font-bold text-gray-900 mb-1">Welcome back</h1>
-          <p className="text-sm text-gray-400 mb-8">Sign in to continue exploring</p>
-
-          <form onSubmit={handleSubmit} className="space-y-4">
-
-            {/* Email */}
+          <form onSubmit={handleSubmit} className="mt-8 space-y-5">
             <div>
-              <label className="block text-xs font-medium text-gray-500 mb-2">Email</label>
-              <div className="relative">
-                <Mail size={15} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-300" />
-                <input
-                  type="email"
-                  name="email"
-                  value={formData.email}
-                  onChange={handleChange}
-                  placeholder="your@email.com"
-                  className="w-full pl-11 pr-4 py-3 rounded-xl border border-gray-200 bg-white text-sm text-gray-900 placeholder:text-gray-300 focus:outline-none focus:ring-2 focus:ring-[#FF6B35] focus:border-transparent transition"
-                  required
-                />
-              </div>
+              <label className="mb-2 block text-sm font-semibold text-zinc-700">Email</label>
+              <input type="email" name="email" placeholder="you@example.com" value={formData.email} onChange={handleChange} className="field" required />
+            </div>
+            <div>
+              <label className="mb-2 block text-sm font-semibold text-zinc-700">Password</label>
+              <input type="password" name="password" placeholder="Your password" value={formData.password} onChange={handleChange} className="field" required />
             </div>
 
-            {/* Password */}
-            <div>
-              <label className="block text-xs font-medium text-gray-500 mb-2">Password</label>
-              <div className="relative">
-                <Lock size={15} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-300" />
-                <input
-                  type="password"
-                  name="password"
-                  value={formData.password}
-                  onChange={handleChange}
-                  placeholder="••••••••"
-                  className="w-full pl-11 pr-4 py-3 rounded-xl border border-gray-200 bg-white text-sm text-gray-900 placeholder:text-gray-300 focus:outline-none focus:ring-2 focus:ring-[#FF6B35] focus:border-transparent transition"
-                  required
-                />
-              </div>
-            </div>
+            {message && <p className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{message}</p>}
 
-            {/* Error */}
-            {message && (
-              <p className="text-xs text-red-500 bg-red-50 border border-red-100 rounded-xl px-4 py-3">
-                {message}
-              </p>
-            )}
-
-            {/* Submit */}
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full inline-flex items-center justify-center gap-2 bg-gradient-to-r from-[#FF6B35] to-[#F7931E] text-white py-3 rounded-xl text-sm font-medium hover:opacity-90 transition-opacity disabled:opacity-50 mt-2"
-            >
-              {loading ? "Signing in..." : <>Continue <ArrowRight size={15} /></>}
+            <button type="submit" disabled={loading} className="group flex w-full items-center justify-center gap-2 rounded-xl bg-brand-700 px-5 py-3.5 font-bold text-white transition hover:bg-brand-800 disabled:opacity-50">
+              {loading ? "Signing in..." : "Continue"}
+              {!loading && <ArrowRight size={18} className="transition-transform group-hover:translate-x-1" />}
             </button>
-
           </form>
 
-          <p className="text-center text-sm text-gray-400 mt-6">
-            Don&apos;t have an account?{" "}
-            <Link href="/register" className="text-[#FF6B35] font-medium hover:underline">
-              Sign up
-            </Link>
-          </p>
-
+          <div className="mt-6 border-t border-zinc-200 pt-6 text-center">
+            <p className="text-sm text-zinc-500">New to Loop?</p>
+            <Link href="/register" className="mt-2 inline-flex rounded-lg border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-800 transition hover:bg-zinc-100">Create an account</Link>
+          </div>
         </div>
       </div>
     </main>

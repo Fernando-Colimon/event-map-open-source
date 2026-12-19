@@ -71,10 +71,11 @@ On the Vercel URL: register, log in, create an event with a category, see it on 
 ## Shipping updates
 - Frontend: push to `main`, Vercel redeploys.
 - API: rerun the `gcloud run deploy ...` command from `api/`.
-- Database changes: `create_all` only creates missing tables. For a new column, run the SQL file from `api/sql/` in the Neon SQL editor *before* deploying code that needs it.
+- Database changes: the API adds new tables, and the columns listed in `api/db_setup.py`, when it starts. Renames, type changes and removals must be done by hand in the Neon SQL editor.
 
 ## Before real users
 - Do not run `seed.py` against production: it creates `demo@loop.dev` with a public password.
 - Rotate any secret ever pasted in chat or committed (database passwords, `SECRET_KEY`).
 - Neon's free tier suspends idle databases, so the first request after a quiet period is a second or two slower.
+- Uploaded banners are stored in the database (about 100-200 KB each), so they count toward your Neon storage limit.
 - Known gaps (see ROADMAP): tokens are in localStorage and a JS-readable cookie, there is no login rate limit, and there are no automated backups beyond what Neon provides.
