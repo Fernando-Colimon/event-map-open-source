@@ -1,5 +1,8 @@
+// In production the API shares the website's domain, under /api (see vercel.json).
+// Set NEXT_PUBLIC_API_BASE_URL only if the API is hosted somewhere else.
 export const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_BASE_URL || "http://127.0.0.1:8010";
+  process.env.NEXT_PUBLIC_API_BASE_URL ||
+  (process.env.NODE_ENV === "production" ? "/api" : "http://127.0.0.1:8010");
 
 function errorMessage(text) {
   try {
