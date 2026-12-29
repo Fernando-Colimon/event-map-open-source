@@ -66,7 +66,7 @@ src/
   lib/api.js         API helper, all backend calls go through here
   lib/categories.js  event categories and their default banners
 docs/ROADMAP.md      what's left to build
-docs/DEPLOY.md       how to deploy with Neon, Cloud Run and Vercel
+docs/DEPLOY.md       how to deploy with Neon and Vercel
 ```
 
 ## How auth works

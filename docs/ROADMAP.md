@@ -31,6 +31,5 @@ Tags: **[FE]** frontend, **[BE]** backend, **[DB]** database, **[Ops]** infra. I
 
 ## Deployment
 - [x] **[Ops]** Dockerfile for the API (`api/Dockerfile`).
-- [ ] **[Ops]** Deploy API to Cloud Run with Neon Postgres (see docs/DEPLOY.md).
-- [ ] **[Ops]** Deploy frontend to Vercel and set `NEXT_PUBLIC_API_BASE_URL` (see docs/DEPLOY.md).
+- [ ] **[Ops]** Deploy the website and API to Vercel with Neon Postgres (see docs/DEPLOY.md).
 - [ ] **[Ops]** Production secrets, HTTPS, custom domain.

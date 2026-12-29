@@ -6,7 +6,9 @@ from config import CORS_ORIGINS
 
 init_db()
 
-app = FastAPI(title="Event Mapping API")
+# Vercel serves the API under /api and keeps that prefix in the path it sends
+# here. With root_path set, /api/events/ and /events/ both reach the same route.
+app = FastAPI(title="Event Mapping API", root_path="/api")
 
 app.add_middleware(
     CORSMiddleware,

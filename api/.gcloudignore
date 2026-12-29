@@ -1,0 +1,12 @@
+# Files "gcloud run deploy --source ." must not upload.
+# .dockerignore only keeps them out of the image, not out of the upload.
+.gcloudignore
+.git
+.env
+.env.*
+env.prod.yaml
+__pycache__/
+*.pyc
+.venv/
+venv/
+seed.py
