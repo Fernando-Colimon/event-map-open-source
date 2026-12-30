@@ -1,11 +1,14 @@
 from datetime import datetime
-from typing import Literal, Optional
+from typing import Annotated, Literal, Optional
 
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, StringConstraints
+
+DisplayName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=40)]
 
 #user auth schemas
 class UserCreate(BaseModel):
 
+    name: Optional[DisplayName] = None
     email: EmailStr
     password: str = Field(..., min_length=8, max_length=128)
 
@@ -23,9 +26,15 @@ class Token(BaseModel):
 
 class UserResponse(BaseModel):
     id: int
-    email: EmailStr
+    name: str
+    # Only filled in for your own account
+    email: Optional[EmailStr] = None
 
     model_config = {"from_attributes": True}
+
+
+class UserUpdate(BaseModel):
+    name: DisplayName
 
 # Friend request schemas
 class FriendRequestCreate(BaseModel):
@@ -56,6 +65,15 @@ class FriendshipResponse(BaseModel):
 # Keep in sync with src/lib/categories.js
 EventCategory = Literal["Outdoor", "Music", "Food", "Sports", "Art", "Social", "Photo", "Other"]
 
+# Keep in sync with src/lib/icons.js. "photo" shows the event's own image.
+EventIcon = Literal[
+    "photo", "music", "mic", "coffee", "food", "pizza", "drinks", "beer", "art", "camera", "film", "book",
+    "games", "dice", "tree", "tent", "mountain", "bike", "waves", "gym", "trophy", "heart", "party", "sparkles",
+    "dog", "market", "people", "star",
+]
+
+EventVisibility = Literal["public", "friends", "invite_only", "private"]
+
 
 class EventBase(BaseModel):
     title: str
@@ -69,7 +87,9 @@ class EventBase(BaseModel):
     longitude: float = Field(..., ge=-180, le=180)
 
 class EventCreate(EventBase):
+    visibility: EventVisibility = "private"
     category: EventCategory = "Other"
+    icon: Optional[EventIcon] = None
 
 
 class EventUpdate(BaseModel):
@@ -88,6 +108,7 @@ class EventResponse(EventBase):
     id: int
     creator_user_id: int
     category: str
+    icon: Optional[str] = None
     banner_id: Optional[str] = None
     attending_count: int = 0
     is_attending: bool = False
@@ -125,7 +146,7 @@ class EventInviteResponse(BaseModel):
     created_at: datetime
     event_title: str
     creator_user_id: int
-    creator_email: EmailStr
+    creator_name: str
 
     class Config:
         orm_mode = True

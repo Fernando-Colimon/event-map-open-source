@@ -13,9 +13,9 @@ from security import hash_password  # adjust the name if security.py differs
 DEMO_PASSWORD = "password123"
 
 USERS = [
-    ("demo@loop.dev", "demo"),
-    ("sam@loop.dev", "sam"),
-    ("alex@loop.dev", "alex"),
+    ("demo@loop.dev", "Demo"),
+    ("sam@loop.dev", "Sam"),
+    ("alex@loop.dev", "Alex"),
 ]
 
 EVENTS = [
@@ -34,9 +34,7 @@ def main():
         for email, name in USERS:
             user = db.query(models.User).filter(models.User.email == email).first()
             if not user:
-                kwargs = {"email": email, "hashed_password": hash_password(DEMO_PASSWORD)}
-                if hasattr(models.User, "username"):
-                    kwargs["username"] = name
+                kwargs = {"email": email, "display_name": name, "hashed_password": hash_password(DEMO_PASSWORD)}
                 user = models.User(**kwargs)
                 db.add(user)
                 db.flush()

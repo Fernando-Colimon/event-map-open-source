@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/hooks/useAuth";
 import { getInvites, acceptEventInvite, declineEventInvite } from "@/lib/api";
-import { MailOpen } from "lucide-react";
 
 export default function InvitesPage() {
   useAuth();
@@ -59,36 +58,33 @@ export default function InvitesPage() {
   }
 
   return (
-    <main className="min-h-screen bg-background px-4 pb-32 pt-9">
-      <div className="mx-auto w-full max-w-4xl">
-        <div className="mb-7 inline-flex rounded-xl border border-zinc-200 bg-white p-1">
-          <Link href="/events" className="rounded-lg px-4 py-2 text-sm font-semibold text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900">Events</Link>
-          <Link href="/friends" className="rounded-lg px-4 py-2 text-sm font-semibold text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900">Friends</Link>
-          <span className="rounded-lg bg-brand-700 px-4 py-2 text-sm font-semibold text-white">Invites</span>
+    <main className="page">
+      <div className="mx-auto w-full max-w-5xl">
+        <div className="mb-7 inline-flex rounded-full bg-white p-1 shadow-card">
+          <Link href="/friends" className="rounded-full px-4 py-2.5 text-sm font-semibold text-ink-600 transition hover:text-ink-900">Friends</Link>
+          <span aria-current="page" className="rounded-full bg-ink-900 px-4 py-2.5 text-sm font-semibold text-white">Invites</span>
         </div>
 
         <div className="mb-7">
-          <div className="mb-2 flex items-center gap-2 text-sm font-bold text-brand-700"><MailOpen size={16} /> Loop invites</div>
-          <h1 className="text-4xl font-extrabold tracking-tight text-zinc-900">Plans waiting on you</h1>
-          <p className="mt-2 text-zinc-500">Accept the ones that sound good. Pass on the rest.</p>
+          <h1 className="headline text-4xl font-extrabold text-ink-900 sm:text-5xl">Plans waiting on you</h1>
+          <p className="mt-2 text-ink-500">Accept the ones that sound good. Pass on the rest.</p>
         </div>
 
-        {successMessage && <p className="mb-4 rounded-xl border border-leaf-200 bg-leaf-50 p-3 text-sm text-leaf-700">{successMessage}</p>}
+        {successMessage && <p className="mb-4 rounded-xl border border-cobalt-200 bg-cobalt-50 p-3 text-sm text-cobalt-700">{successMessage}</p>}
         {error && <p className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
-        {loading && <p className="text-sm text-zinc-500">Loading invites...</p>}
+        {loading && <p className="text-sm text-ink-500">Loading invites...</p>}
 
-        {!loading && invites.length === 0 && <div className="rounded-2xl border border-zinc-200 bg-white p-9 text-center text-zinc-500">No event invites right now.</div>}
+        {!loading && invites.length === 0 && <div className="rounded-3xl bg-white p-9 text-center text-ink-500">No event invites right now.</div>}
 
         {!loading && invites.length > 0 && (
           <div className="grid gap-4 md:grid-cols-2">
             {invites.map((invite) => (
-              <article key={invite.id} className="card-lift rounded-2xl border border-zinc-200 bg-white p-6">
-                <span className="rounded-full bg-brand-100 px-2.5 py-1 text-xs font-bold text-brand-700">{invite.status}</span>
-                <h2 className="mt-4 text-xl font-bold text-zinc-900">{invite.event_title}</h2>
-                <p className="mt-2 text-sm text-zinc-500">Invited by {invite.creator_email}</p>
+              <article key={invite.id} className="card-lift rounded-3xl bg-white p-6 shadow-card">
+                <h2 className="text-xl font-bold text-ink-900">{invite.event_title}</h2>
+                <p className="mt-2 text-sm text-ink-500">Invited by {invite.creator_name}</p>
                 <div className="mt-6 flex gap-2">
-                  <button onClick={() => handleAccept(invite.id)} className="flex-1 rounded-lg bg-leaf-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-leaf-800">Accept</button>
-                  <button onClick={() => handleDecline(invite.id)} className="flex-1 rounded-lg border border-zinc-300 bg-white px-4 py-2.5 text-sm font-bold text-zinc-700 hover:bg-zinc-100">Decline</button>
+                  <button onClick={() => handleAccept(invite.id)} className="flex-1 rounded-full bg-cobalt-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-cobalt-800">Accept</button>
+                  <button onClick={() => handleDecline(invite.id)} className="flex-1 rounded-full border border-ink-300 bg-white px-4 py-2.5 text-sm font-bold text-ink-700 hover:bg-ink-100">Decline</button>
                 </div>
               </article>
             ))}

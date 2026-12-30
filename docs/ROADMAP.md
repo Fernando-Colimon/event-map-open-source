@@ -10,13 +10,18 @@ Tags: **[FE]** frontend, **[BE]** backend, **[DB]** database, **[Ops]** infra. I
 - [x] **[FE]** Friends: wire add-friend, accept/decline requests, and friends list to the API.
 - [x] **[FE]** Profile: real user data, with tabs for created and attending events.
 - [x] **[BE][FE]** Event banners: a default per category, or an uploaded image.
-- [x] **[FE]** Redesign remaining pages (friends, profile, map) to the orange/green style used on landing/login/events.
-- [ ] **[FE]** Show the category and banner in the map popups. GFT
-- [ ] **[FE]** Category filter on the map page. GFT
-- [ ] **[FE]** Add an Invites link to the tabs on the friends page. GFT
+- [x] **[FE]** Redesign: paper map look, sticker icons, event tickets.
+- [x] **[BE][FE]** Custom map icon for each event, or the event's own photo.
+- [x] **[FE]** Category filter on the map page.
+- [ ] **[BE][FE]** Google sign-in, email verification and password reset.
+- [ ] **[BE][FE]** Shared photo and video albums for friends who went to an event together.
+- [ ] **[BE][FE]** Organizer accounts: paid tickets with QR check-in, and event photos and videos shown to people nearby.
+- [ ] **[BE][FE]** Report and block, needed before photo sharing opens.
+- [ ] **[FE]** Group map stickers that are close together. GFT
 - [ ] **[BE][FE]** Edit an event after creating it.
 - [ ] **[BE][FE]** Show who is attending an event.
-- [ ] **[BE][FE]** Display names and profile pictures.
+- [x] **[BE][FE]** Display names. Emails are only visible to their owner.
+- [ ] **[BE][FE]** Profile pictures.
 
 ## Quality and safety
 - [x] **[FE]** Delete the duplicate `src/services/api.js`; keep `src/lib/api.js`.
@@ -27,7 +32,9 @@ Tags: **[FE]** frontend, **[BE]** backend, **[DB]** database, **[Ops]** infra. I
 - [ ] **[FE]** Component/e2e tests.
 - [ ] **[BE][FE]** Move the token to an httpOnly cookie, add refresh tokens.
 - [x] **[BE]** Restrict CORS origins via env var.
-- [ ] **[BE]** Rate-limit login and image uploads.
+- [x] **[BE]** Rate-limit login and sign-up.
+- [ ] **[BE]** Rate-limit image uploads. GFT
+- [ ] **[BE][FE]** Let people download or delete their account and data.
 
 ## Deployment
 - [x] **[Ops]** Dockerfile for the API (`api/Dockerfile`).

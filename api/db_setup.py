@@ -9,6 +9,8 @@ from database import engine
 ADDED_COLUMNS = [
     ("events", "category", "VARCHAR NOT NULL DEFAULT 'Other'"),
     ("events", "banner_id", "VARCHAR"),
+    ("events", "icon", "VARCHAR"),
+    ("users", "display_name", "VARCHAR"),
 ]
 
 

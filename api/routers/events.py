@@ -27,25 +27,16 @@ def is_event_visible(event: models.Event, current_user: models.User, db: Session
         ).first()
         return accepted_invite is not None
 
-    if event.visibility == "private":
-        # Friends may see private events
+    if event.visibility == "friends":
         friendship = db.query(models.Friendship).filter(
             ((models.Friendship.user_one_id == event.creator_user_id) &
              (models.Friendship.user_two_id == current_user.id)) |
             ((models.Friendship.user_one_id == current_user.id) &
              (models.Friendship.user_two_id == event.creator_user_id))
         ).first()
-        if friendship:
-            return True
+        return friendship is not None
 
-        # Accepted invite also allows access
-        accepted_invite = db.query(models.EventInvite).filter(
-            models.EventInvite.event_id == event.id,
-            models.EventInvite.user_id == current_user.id,
-            models.EventInvite.status == "accepted",
-        ).first()
-        return accepted_invite is not None
-
+    # "private": only the creator, handled above
     return False
 
 
@@ -73,15 +64,13 @@ def with_attendance(events: list[models.Event], current_user: models.User, db: S
 
 @router.post("/", response_model=schemas.EventResponse)
 def create_event(event: schemas.EventCreate, current_user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
-    if event.visibility == "friends":
-        raise HTTPException(status_code=400, detail="Visibility 'friends' is no longer supported")
-
     db_event = models.Event(
         creator_user_id=current_user.id,
         title=event.title,
         description=event.description,
         visibility=event.visibility,
         category=event.category,
+        icon=event.icon,
         start_time=event.start_time,
         end_time=event.end_time,
         capacity=event.capacity,

@@ -4,10 +4,10 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { registerUser } from "@/lib/api";
 import Link from "next/link";
-import { ArrowRight, MapPinned } from "lucide-react";
+import AuthPoster from "@/components/AuthPoster";
 
 export default function RegisterUserPage() {
-  const [formData, setFormData] = useState({ email: "", password: "", confirmPassword: "" });
+  const [formData, setFormData] = useState({ name: "", email: "", password: "", confirmPassword: "" });
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
   const router = useRouter();
@@ -28,61 +28,42 @@ export default function RegisterUserPage() {
     }
 
     try {
-      await registerUser({ email: formData.email, password: formData.password });
+      await registerUser({ name: formData.name, email: formData.email, password: formData.password });
       localStorage.removeItem("token");
       localStorage.removeItem("currentUserId");
       router.push("/login");
     } catch (error) {
-      setMessage(`Error: ${error.message || "Failed to register user"}`);
+      setMessage(error.message || "Failed to create your account");
     } finally {
       setLoading(false);
     }
   }
 
   return (
-    <main className="min-h-screen bg-background px-4 py-12">
-      <div className="mx-auto grid max-w-5xl overflow-hidden rounded-[1.75rem] border border-zinc-200 bg-white shadow-[0_18px_50px_rgba(24,24,27,0.08)] md:grid-cols-[0.9fr_1.1fr]">
-        <div className="hidden brand-gradient p-10 text-white md:flex md:flex-col md:justify-between">
-          <Link href="/" className="flex items-center gap-2.5 font-extrabold"><MapPinned size={20} /> Loop</Link>
-          <div>
-            <p className="text-3xl font-extrabold tracking-tight">A better way to see what&apos;s going on.</p>
-            <p className="mt-3 text-sm leading-6 text-white/80">Create an account and start finding events around you.</p>
-          </div>
+    <AuthPoster title="Your neighborhood is busier than it looks.">
+      <h1 className="headline text-4xl font-extrabold text-ink-900">Join Loop</h1>
+      <form onSubmit={handleSubmit} className="mt-7 space-y-5">
+        <div>
+          <label htmlFor="name" className="mb-1.5 block text-sm font-semibold text-ink-700">Name</label>
+          <input id="name" type="text" name="name" autoComplete="name" placeholder="What friends call you" value={formData.name} onChange={handleChange} className="field" required maxLength={40} />
         </div>
-
-        <div className="p-7 sm:p-10">
-          <div className="mb-8 flex items-center justify-between gap-4 md:justify-end">
-            <Link href="/" className="inline-flex items-center gap-2 text-sm font-extrabold text-zinc-900 md:hidden"><MapPinned size={18} /> Loop</Link>
-            <Link href="/login" className="rounded-lg border border-zinc-300 px-3.5 py-2 text-sm font-semibold text-zinc-800 transition hover:bg-zinc-100">Sign in instead</Link>
-          </div>
-
-          <p className="text-sm font-bold text-brand-700">Join Loop</p>
-          <h1 className="mt-1 text-3xl font-extrabold tracking-tight text-zinc-900">Create your account</h1>
-          <p className="mt-2 text-sm text-zinc-500">You&apos;ll be on the map in a minute.</p>
-
-          <form onSubmit={handleSubmit} className="mt-8 space-y-5">
-            <div>
-              <label className="mb-2 block text-sm font-semibold text-zinc-700">Email</label>
-              <input type="email" name="email" placeholder="you@example.com" value={formData.email} onChange={handleChange} className="field" required />
-            </div>
-            <div>
-              <label className="mb-2 block text-sm font-semibold text-zinc-700">Password</label>
-              <input type="password" name="password" placeholder="Create a password" value={formData.password} onChange={handleChange} className="field" required />
-            </div>
-            <div>
-              <label className="mb-2 block text-sm font-semibold text-zinc-700">Confirm password</label>
-              <input type="password" name="confirmPassword" placeholder="Repeat your password" value={formData.confirmPassword} onChange={handleChange} className="field" required />
-            </div>
-
-            {message && <p className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{message}</p>}
-
-            <button type="submit" disabled={loading} className="group flex w-full items-center justify-center gap-2 rounded-xl bg-brand-700 px-5 py-3.5 font-bold text-white transition hover:bg-brand-800 disabled:opacity-50">
-              {loading ? "Creating account..." : "Create account"}
-              {!loading && <ArrowRight size={18} className="transition-transform group-hover:translate-x-1" />}
-            </button>
-          </form>
+        <div>
+          <label htmlFor="email" className="mb-1.5 block text-sm font-semibold text-ink-700">Email</label>
+          <input id="email" type="email" name="email" autoComplete="email" placeholder="you@example.com" value={formData.email} onChange={handleChange} className="field" required />
         </div>
-      </div>
-    </main>
+        <p className="-mt-3 text-sm text-ink-500">Other people only see your name, never your email.</p>
+        <div>
+          <label htmlFor="password" className="mb-1.5 block text-sm font-semibold text-ink-700">Password</label>
+          <input id="password" type="password" name="password" autoComplete="new-password" placeholder="At least 8 characters" value={formData.password} onChange={handleChange} className="field" required minLength={8} />
+        </div>
+        <div>
+          <label htmlFor="confirmPassword" className="mb-1.5 block text-sm font-semibold text-ink-700">Confirm password</label>
+          <input id="confirmPassword" type="password" name="confirmPassword" autoComplete="new-password" placeholder="Repeat your password" value={formData.confirmPassword} onChange={handleChange} className="field" required />
+        </div>
+        {message && <p role="alert" className="rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-700">{message}</p>}
+        <button type="submit" disabled={loading} className="w-full rounded-full bg-ink-900 px-5 py-3.5 font-bold text-white transition hover:bg-ink-700 disabled:opacity-50">{loading ? "Creating account…" : "Create account"}</button>
+      </form>
+      <p className="mt-7 text-ink-600">Already on Loop? <Link href="/login" className="font-bold text-cobalt-700 hover:underline">Sign in</Link></p>
+    </AuthPoster>
   );
 }

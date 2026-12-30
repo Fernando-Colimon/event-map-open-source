@@ -2,21 +2,32 @@
 
 /* Loop brand: change these values to re-theme the whole app. */
 @theme {
-  --color-brand-50: #fff7f2;
-  --color-brand-100: #ffece0;
-  --color-brand-300: #fdba8c;
-  --color-brand-500: #ff6b35;
-  --color-brand-700: #c2410c;
-  --color-brand-800: #9a3412;
+  --color-cobalt-50: #f0f4ff;
+  --color-cobalt-100: #dfe8ff;
+  --color-cobalt-200: #bfd0ff;
+  --color-cobalt-700: #0f47db;
+  --color-cobalt-800: #0a35ab;
 
-  --color-leaf-50: #eefaf3;
-  --color-leaf-100: #d9f3e3;
-  --color-leaf-200: #b5e6c9;
-  --color-leaf-700: #1b7a43;
-  --color-leaf-800: #145c32;
+  --color-ink-50: #f7f8fa;
+  --color-ink-100: #eef0f4;
+  --color-ink-200: #e0e3ea;
+  --color-ink-300: #c4c9d4;
+  --color-ink-400: #737987;
+  --color-ink-500: #5b616e;
+  --color-ink-600: #444954;
+  --color-ink-700: #2f333c;
+  --color-ink-800: #1b1d23;
+  --color-ink-900: #0a0b0d;
 
-  --color-background: #fff8f4;
-  --color-foreground: #18181b;
+  --color-lime-300: #dcff5e;
+  --color-sky-100: #e2f1f9;
+
+  --color-background: #f4f6f9;
+  --color-foreground: #0a0b0d;
+
+  --shadow-card: 0 1px 2px rgba(10, 11, 13, 0.05), 0 12px 32px -8px rgba(10, 11, 13, 0.1);
+
+  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
 }
 
 * {
@@ -32,35 +43,103 @@ body {
   margin: 0;
   min-height: 100vh;
   color: var(--color-foreground);
-  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: var(--font-sans);
   background: var(--color-background);
 }
 
-::selection {
-  background: var(--color-brand-100);
-  color: var(--color-brand-800);
+h1,
+h2,
+.wide {
+  font-stretch: 112%;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
 }
 
-.brand-gradient {
-  background: linear-gradient(120deg, #f58220 0%, #dd4f16 50%, #9a3412 100%);
+/* Loop's own headings are lowercase. Names and event titles stay as written. */
+.headline {
+  text-transform: lowercase;
+}
+
+button:not(:disabled) {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-cobalt-700);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: var(--color-lime-300);
+}
+
+.blue-screen {
+  background: linear-gradient(175deg, #0b41d3 0%, #1f55dd 45%, #4a7ae9 100%);
+}
+
+/* A ticket is made of parts, with a bite taken out of both sides where they meet. */
+.ticket-part {
+  --bite: 13px;
+  --hole: #0000 97%, #000;
+  background: white;
+  mask-composite: intersect;
+  mask-image:
+    radial-gradient(circle var(--top, 0px) at 0 0, var(--hole)),
+    radial-gradient(circle var(--top, 0px) at 100% 0, var(--hole)),
+    radial-gradient(circle var(--bottom, 0px) at 0 100%, var(--hole)),
+    radial-gradient(circle var(--bottom, 0px) at 100% 100%, var(--hole));
+}
+
+.ticket-part:not(:first-child) {
+  --top: var(--bite);
+  position: relative;
+}
+
+.ticket-part:not(:last-child) {
+  --bottom: var(--bite);
+}
+
+.ticket-part:not(:first-child)::before {
+  content: "";
+  position: absolute;
+  inset: -1px 26px auto;
+  border-top: 2px dashed #7f9fee;
+}
+
+@layer components {
+  /* Page content, clear of the menu at the top (computers) or bottom (phones) */
+  .page {
+    @apply mx-auto min-h-screen w-full max-w-7xl px-4 pb-32 pt-8 sm:px-6 lg:px-8 lg:pb-20 lg:pt-30;
+  }
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-full px-7 py-3.5 font-bold transition disabled:opacity-50;
+  }
+
+  .btn-dark {
+    @apply bg-ink-900 text-white hover:bg-ink-700;
+  }
+
+  .label {
+    @apply mb-1.5 block text-sm font-semibold text-ink-800;
+  }
 }
 
 .card-lift {
-  transition: transform 160ms ease, box-shadow 160ms ease, border-color 160ms ease;
+  transition: transform 160ms ease, box-shadow 160ms ease;
 }
 
 .card-lift:hover {
   transform: translateY(-2px);
-  border-color: #d4d4d8;
-  box-shadow: 0 14px 34px rgba(24, 24, 27, 0.08);
+  box-shadow: 0 14px 30px rgba(10, 11, 13, 0.12);
 }
 
 .field {
   width: 100%;
-  border: 1px solid #d4d4d8;
-  border-radius: 12px;
+  border: 1px solid var(--color-ink-300);
+  border-radius: 14px;
   background: #ffffff;
-  color: #18181b;
+  color: var(--color-ink-900);
   padding: 0.85rem 1rem;
   outline: none;
   transition: border-color 160ms ease, box-shadow 160ms ease;
@@ -71,179 +150,109 @@ body {
 }
 
 .field::placeholder {
-  color: #a1a1aa;
+  color: var(--color-ink-400);
 }
 
 .field:focus {
-  border-color: var(--color-brand-500);
-  box-shadow: 0 0 0 3px rgba(255, 107, 53, 0.18);
+  border-color: var(--color-cobalt-700);
+  box-shadow: 0 0 0 3px rgba(15, 71, 219, 0.18);
 }
 
-.field option {
-  background: #ffffff;
-  color: #18181b;
+.no-scrollbar {
+  scrollbar-width: none;
 }
 
 .animate-enter {
-  animation: enter 360ms ease both;
+  animation: enter 320ms ease both;
 }
 
 .skeleton {
-  background: linear-gradient(90deg, #ececef 25%, #f6f6f7 50%, #ececef 75%);
+  background: linear-gradient(90deg, #e6e9ef 25%, #f4f6f9 50%, #e6e9ef 75%);
   background-size: 200% 100%;
   animation: shimmer 1.3s infinite;
 }
 
-.map-shell .maplibregl-ctrl-group {
-  overflow: hidden;
-  border: 1px solid #e4e4e7;
-  border-radius: 10px;
-  background: white;
-  box-shadow: 0 8px 24px rgba(24, 24, 27, 0.12);
+.maplibregl-map {
+  font-family: var(--font-sans);
 }
 
 .map-shell .maplibregl-ctrl-attrib {
-  color: #71717a;
-  background: rgba(255, 255, 255, 0.92);
+  color: var(--color-ink-600);
+  background: rgba(255, 255, 255, 0.85);
 }
 
-.map-shell .maplibregl-ctrl-attrib a {
-  color: #52525b;
+/* Keep the map credit clear of the search bar. */
+.map-shell .maplibregl-ctrl-top-right {
+  top: 3.75rem;
 }
 
-.loop-popup .maplibregl-popup-content,
-.maplibregl-popup-content {
-  padding: 0;
-  overflow: hidden;
-  border: 1px solid #e4e4e7;
-  border-radius: 16px;
-  color: #18181b;
-  background: white;
-  box-shadow: 0 18px 44px rgba(24, 24, 27, 0.16);
+@media (min-width: 64rem) {
+  .map-shell .maplibregl-ctrl-top-right {
+    top: auto;
+    bottom: 0;
+  }
 }
 
-.maplibregl-popup-tip {
-  border-top-color: white !important;
-  border-bottom-color: white !important;
-}
-
-.event-popup {
-  width: 286px;
-  padding: 17px;
-}
-
-.event-popup-kicker {
-  margin-bottom: 7px;
-  color: var(--color-brand-700);
-  font-size: 10px;
-  font-weight: 900;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-}
-
-.event-popup-title {
-  margin: 0;
-  color: #18181b;
-  font-size: 19px;
-  font-weight: 850;
-  line-height: 1.25;
-}
-
-.event-popup-description {
-  margin: 9px 0 15px;
-  color: #71717a;
-  font-size: 13px;
-  line-height: 1.55;
-}
-
-.event-popup-meta {
-  display: grid;
-  gap: 10px;
-  padding-top: 12px;
-  border-top: 1px solid #eeeeef;
-  color: #3f3f46;
-  font-size: 12px;
-}
-
-.event-popup-meta-row {
-  display: grid;
-  grid-template-columns: 42px 1fr;
-  gap: 8px;
-}
-
-.event-popup-label {
-  color: #a1a1aa;
-  font-weight: 700;
-}
-
-/* MapLibre positions this element with an inline transform, so it must stay
-   absolutely positioned and must not animate "transform" itself. */
+/* MapLibre moves the marker itself with an inline transform, so only the
+   sticker inside it may be animated. */
 .event-marker {
-  position: absolute;
-  display: grid;
-  width: 44px;
-  height: 51px;
-  place-items: center;
   cursor: pointer;
 }
 
-.event-marker::before {
-  content: "";
-  position: absolute;
-  inset: 2px 3px 8px;
-  border: 2px solid white;
-  border-radius: 14px 14px 14px 5px;
-  background: var(--color-brand-700);
-  box-shadow: 0 8px 18px rgba(154, 52, 18, 0.3);
-  transform: rotate(-45deg);
-  transition: background 150ms ease;
+.event-marker .marker-sticker {
+  transition: transform 160ms ease;
+  transform-origin: 50% 100%;
 }
 
-.event-marker:hover::before,
-.event-marker:focus-visible::before {
-  background: var(--color-leaf-700);
+.event-marker:hover .marker-sticker,
+.event-marker:focus-visible .marker-sticker {
+  transform: scale(1.08);
 }
 
-.event-marker-inner {
-  position: relative;
-  z-index: 1;
-  display: grid;
-  min-width: 32px;
-  place-items: center;
-  color: white;
-  line-height: 1;
-  transform: translateY(-3px);
+.event-marker:hover,
+.event-marker:focus-visible,
+.event-marker[data-selected="true"] {
+  z-index: 5;
 }
 
-.event-marker-month {
-  margin-bottom: 2px;
-  font-size: 8px;
-  font-weight: 900;
-  letter-spacing: 0.07em;
+.event-marker[data-selected="true"] .marker-sticker {
+  transform: scale(1.2);
 }
 
-.event-marker-day {
-  font-size: 16px;
-  font-weight: 900;
+/* Names only fit once the map is zoomed in. */
+.marker-label {
+  display: none;
+  text-shadow: 0 0 3px #f3ebdc, 0 0 3px #f3ebdc, 0 0 3px #f3ebdc, 0 0 3px #f3ebdc;
+}
+
+.map-shell[data-labels="true"] .marker-label,
+.event-marker:hover .marker-label,
+.event-marker[data-selected="true"] .marker-label {
+  display: block;
 }
 
 .location-marker {
-  width: 17px;
-  height: 17px;
-  border: 3px solid white;
+  width: 20px;
+  height: 20px;
+  border: 4px solid white;
   border-radius: 999px;
-  background: var(--color-leaf-700);
-  box-shadow: 0 0 0 6px rgba(27, 122, 67, 0.2);
+  background: var(--color-cobalt-700);
+  box-shadow: 0 2px 8px rgba(10, 11, 13, 0.35);
+}
+
+.ring-label {
+  padding: 3px 11px;
+  border-radius: 999px;
+  color: white;
+  background: #8b6b4c;
+  font-size: 13px;
+  font-weight: 700;
 }
 
 @keyframes enter {
   from {
     opacity: 0;
     transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
   }
 }
 
@@ -253,8 +262,17 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
   .animate-enter,
   .skeleton {
     animation: none;
+  }
+
+  .card-lift,
+  .event-marker .marker-sticker {
+    transition: none;
   }
 }

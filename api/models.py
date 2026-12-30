@@ -23,6 +23,7 @@ class User(Base):
     id = Column(Integer, primary_key=True, index=True)
     email = Column(String, unique=True, index=True, nullable=False)
     hashed_password = Column(String, nullable=False)
+    display_name = Column(String, nullable=True)
 
     created_events = relationship("Event", back_populates="creator", cascade="all, delete-orphan")
     sent_friend_requests = relationship(
@@ -47,6 +48,19 @@ class User(Base):
         back_populates="user",
         cascade="all, delete-orphan",
     )
+
+    @property
+    def name(self) -> str:
+        """What other people see. Accounts from before names existed have none."""
+        return self.display_name or f"Looper {self.id}"
+
+
+class RateLimitHit(Base):
+    __tablename__ = "rate_limit_hits"
+
+    id = Column(Integer, primary_key=True)
+    key = Column(String, nullable=False, index=True)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False, index=True)
 
 
 class FriendRequest(Base):
@@ -91,11 +105,14 @@ class Event(Base):
     title = Column(String, nullable=False)
     description = Column(Text, nullable=True)
 
-    # public, friends, invite_only, private
+    # One of schemas.EventVisibility. private: only the creator
     visibility = Column(String, nullable=False, default="public")
 
     # One of schemas.EventCategory
     category = Column(String, nullable=False, default="Other", server_default="Other")
+
+    # One of schemas.EventIcon, shown on the map; None means "use the category's icon"
+    icon = Column(String, nullable=True)
 
     # Id of an uploaded EventBanner; None means "use the category's default banner"
     banner_id = Column(String, nullable=True)
