@@ -1,5 +1,8 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // Vercel does not serve /_next/image for this multi-service project (see vercel.json),
+  // so images load straight from public/. Keep the files there small.
+  images: { unoptimized: true },
   async headers() {
     return [
       {
