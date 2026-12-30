@@ -22,8 +22,11 @@ def send_friend_request(request: dict, current_user: models.User = Depends(get_c
     # Find user by email
     friend_user = db.query(models.User).filter(models.User.email == friend_email).first()
     
+    # The same answer whether or not the email has an account, so nobody can
+    # use this form to find out who is on Loop.
+    sent = {"success": True, "message": f"If {friend_email} is on Loop, they'll get your request."}
     if not friend_user:
-        raise HTTPException(status_code=404, detail="User not found")
+        return sent
     
     if friend_user.id == current_user.id:
         raise HTTPException(status_code=400, detail="Cannot add yourself as friend")
@@ -38,7 +41,7 @@ def send_friend_request(request: dict, current_user: models.User = Depends(get_c
 
     if existing_request:
         if existing_request.status == "pending":
-            raise HTTPException(status_code=400, detail="Friend request already sent")
+            return sent
 
         existing_request.sender_id = current_user.id
         existing_request.receiver_id = friend_user.id
@@ -46,11 +49,7 @@ def send_friend_request(request: dict, current_user: models.User = Depends(get_c
         db.commit()
         db.refresh(existing_request)
 
-        return {
-            "success": True,
-            "message": f"Friend request re-sent to {friend_email}",
-            "request_id": existing_request.id
-        }
+        return sent
     # Check if already friends
     existing_friendship = db.query(models.Friendship).filter(
         ((models.Friendship.user_one_id == current_user.id) & 
@@ -76,11 +75,7 @@ def send_friend_request(request: dict, current_user: models.User = Depends(get_c
     # TODO: Send email notification to friend_user.email
     # This would require email configuration (SMTP settings, email library like python-dotenv, etc.)
     
-    return {
-        "success": True,
-        "message": f"Friend request sent to {friend_email}",
-        "request_id": friend_request.id
-    }
+    return sent
 
 
 @router.get("/requests", response_model=list[schemas.FriendRequestResponse])

@@ -3,328 +3,207 @@
 import { useEffect, useRef, useState } from "react";
 import maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
+import Link from "next/link";
+import { Navigation, Search } from "lucide-react";
+import CategoryChips from "@/components/CategoryChips";
+import { EventTile } from "@/components/EventCard";
+import EventDetails from "@/components/EventDetails";
+import EventMarker from "@/components/EventMarker";
+import FriendOval from "@/components/FriendOval";
 import { useAuth } from "@/hooks/useAuth";
-import { getEvents } from "@/lib/api";
-import { LocateFixed, MapPinned, Search } from "lucide-react";
+import { getEvents, getFriends } from "@/lib/api";
+import { hasEnded } from "@/lib/events";
+import { loadMapStyle, walkingRing } from "@/lib/mapStyle";
 
-function popupKicker(event) {
-  if (event.visibility === "invite_only") return "BY INVITE";
-  if (event.visibility === "private") return "PRIVATE PLAN";
-  return "HAPPENING HERE";
-}
-
-function buildEventPopup(event) {
-  const root = document.createElement("div");
-  root.className = "event-popup";
-
-  const kicker = document.createElement("div");
-  kicker.className = "event-popup-kicker";
-  kicker.textContent = popupKicker(event);
-
-  const title = document.createElement("h3");
-  title.className = "event-popup-title";
-  title.textContent = event.title;
-
-  const description = document.createElement("p");
-  description.className = "event-popup-description";
-  description.textContent = event.description || "No description yet — the title will have to do the convincing.";
-
-  const meta = document.createElement("div");
-  meta.className = "event-popup-meta";
-
-  const rows = [
-    ["Where", event.location_name],
-    ["When", new Date(event.start_time).toLocaleString([], {
-      weekday: "short",
-      month: "short",
-      day: "numeric",
-      hour: "numeric",
-      minute: "2-digit",
-    })],
-  ];
-
-  rows.forEach(([label, value]) => {
-    const row = document.createElement("div");
-    row.className = "event-popup-meta-row";
-    const key = document.createElement("span");
-    key.className = "event-popup-label";
-    key.textContent = label;
-    const text = document.createElement("span");
-    text.textContent = value;
-    row.append(key, text);
-    meta.appendChild(row);
-  });
-
-  root.append(kicker, title, description, meta);
-  return root;
-}
-
-function buildLocationPopup(label) {
-  const root = document.createElement("div");
-  root.className = "event-popup";
-  const kicker = document.createElement("div");
-  kicker.className = "event-popup-kicker";
-  kicker.textContent = "FOUND IT";
-  const title = document.createElement("h3");
-  title.className = "event-popup-title";
-  title.textContent = label;
-  root.append(kicker, title);
-  return root;
-}
+const DEFAULT_VIEW = { center: [-82.3248, 29.6516], zoom: 12 };
 
 export default function MapPage() {
   useAuth();
-  const mapContainer = useRef(null);
-  const mapRef = useRef(null);
-  const markersRef = useRef([]);
+  const containerRef = useRef(null);
+  const locationMarkersRef = useRef([]);
+  const [map, setMap] = useState(null);
+  const [bounds, setBounds] = useState(null);
   const [events, setEvents] = useState([]);
+  const [friends, setFriends] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [searchQuery, setSearchQuery] = useState("");
+  const [category, setCategory] = useState("All");
+  const [selectedId, setSelectedId] = useState(null);
+  const [openId, setOpenId] = useState(null);
+  const [currentUserId, setCurrentUserId] = useState(null);
+  const [query, setQuery] = useState("");
   const [message, setMessage] = useState("");
-  const [selectedEventId, setSelectedEventId] = useState(null);
 
   useEffect(() => {
-    if (!mapContainer.current || mapRef.current) return;
+    let cancelled = false;
+    let instance;
 
-    const map = new maplibregl.Map({
-      container: mapContainer.current,
-      style: {
-        version: 8,
-        sources: {
-          osm: {
-            type: "raster",
-            tiles: [
-              "https://a.tile.openstreetmap.org/{z}/{x}/{y}.png",
-              "https://b.tile.openstreetmap.org/{z}/{x}/{y}.png",
-              "https://c.tile.openstreetmap.org/{z}/{x}/{y}.png",
-            ],
-            tileSize: 256,
-            attribution: "© OpenStreetMap contributors",
-          },
-        },
-        layers: [{ id: "osm", type: "raster", source: "osm" }],
-      },
-      center: [-82.3248, 29.6516],
-      zoom: 12,
-    });
+    async function start() {
+      // These are independent: without events the map still works, and the other way around
+      const userId = localStorage.getItem("currentUserId");
+      const [style, loaded, people] = await Promise.allSettled([loadMapStyle(), getEvents(), getFriends(userId)]);
+      if (cancelled) return;
 
-    map.addControl(new maplibregl.NavigationControl(), "top-right");
-    mapRef.current = map;
-
-    return () => {
-      markersRef.current.forEach(({ marker }) => marker.remove());
-      markersRef.current = [];
-      map.remove();
-      mapRef.current = null;
-    };
-  }, []);
-
-  useEffect(() => {
-    async function loadEvents() {
-      try {
-        setEvents(await getEvents());
-      } catch (error) {
-        console.error(error);
-        setMessage("Failed to load events.");
-      } finally {
-        setLoading(false);
-      }
-    }
-    loadEvents();
-  }, []);
-
-  useEffect(() => {
-    if (!mapRef.current) return;
-
-    markersRef.current.forEach(({ marker }) => marker.remove());
-    markersRef.current = [];
-
-    const validEvents = events.filter(
-      (event) =>
-        typeof event.latitude === "number" &&
-        typeof event.longitude === "number" &&
-        !Number.isNaN(event.latitude) &&
-        !Number.isNaN(event.longitude)
-    );
-
-    validEvents.forEach((event) => {
-      const start = new Date(event.start_time);
-      // A div, not a button: MapLibre already handles Enter/Space on markers
-      const markerEl = document.createElement("div");
-      markerEl.setAttribute("role", "button");
-      markerEl.className = "event-marker";
-      markerEl.setAttribute("aria-label", `Open ${event.title}`);
-
-      const inner = document.createElement("span");
-      inner.className = "event-marker-inner";
-      const month = document.createElement("span");
-      month.className = "event-marker-month";
-      month.textContent = start.toLocaleDateString([], { month: "short" }).toUpperCase();
-      const day = document.createElement("span");
-      day.className = "event-marker-day";
-      day.textContent = String(start.getDate());
-      inner.append(month, day);
-      markerEl.appendChild(inner);
-
-      const popup = new maplibregl.Popup({ offset: 28, closeButton: false, className: "loop-popup" })
-        .setDOMContent(buildEventPopup(event));
-      popup.on("open", () => setSelectedEventId(event.id));
-
-      const marker = new maplibregl.Marker({ element: markerEl, anchor: "bottom" })
-        .setLngLat([event.longitude, event.latitude])
-        .setPopup(popup)
-        .addTo(mapRef.current);
-
-      markersRef.current.push({ id: event.id, marker });
-    });
-
-    if (validEvents.length > 0) {
-      const bounds = new maplibregl.LngLatBounds();
-      validEvents.forEach((event) => bounds.extend([event.longitude, event.latitude]));
-      mapRef.current.fitBounds(bounds, { padding: 80, maxZoom: 14 });
-    }
-  }, [events]);
-
-  function focusEvent(event) {
-    setSelectedEventId(event.id);
-    if (!mapRef.current) return;
-    mapRef.current.flyTo({ center: [event.longitude, event.latitude], zoom: 14, essential: true });
-    markersRef.current.forEach(({ id, marker }) => {
-      const popup = marker.getPopup();
-      if (id !== event.id) popup.remove();
-      else if (!popup.isOpen()) marker.togglePopup();
-    });
-  }
-
-  async function handleGeocodeSearch(e) {
-    e.preventDefault();
-    setMessage("");
-    if (!searchQuery.trim()) return;
-
-    try {
-      const response = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(searchQuery)}`);
-      if (!response.ok) throw new Error("Failed to geocode location.");
-
-      const results = await response.json();
-      if (!results.length) {
-        setMessage("No location found.");
+      const upcoming = loaded.status === "fulfilled" ? loaded.value.filter((event) => !hasEnded(event)) : [];
+      setEvents(upcoming);
+      if (people.status === "fulfilled") setFriends(people.value);
+      setCurrentUserId(Number(userId));
+      setLoading(false);
+      if (loaded.status === "rejected") setMessage("Events couldn't be loaded. Refresh to try again.");
+      if (style.status === "rejected") {
+        setMessage("The map couldn't be loaded. Refresh to try again.");
         return;
       }
 
-      const firstResult = results[0];
-      const lat = Number(firstResult.lat);
-      const lon = Number(firstResult.lon);
+      instance = new maplibregl.Map({ container: containerRef.current, style: style.value, ...DEFAULT_VIEW, attributionControl: false });
+      instance.addControl(new maplibregl.AttributionControl({ compact: true }), "top-right");
+      const viewChanged = () => {
+        setBounds(instance.getBounds());
+        instance.getContainer().parentElement.setAttribute("data-labels", instance.getZoom() >= 13);
+      };
+      instance.on("moveend", viewChanged);
 
-      if (mapRef.current) {
-        mapRef.current.flyTo({ center: [lon, lat], zoom: 14, essential: true });
-        new maplibregl.Popup({ offset: 18, closeButton: false, className: "loop-popup" })
-          .setLngLat([lon, lat])
-          .setDOMContent(buildLocationPopup(firstResult.display_name))
-          .addTo(mapRef.current);
+      const wantedId = Number(new URLSearchParams(window.location.search).get("event"));
+      const wanted = upcoming.find((event) => event.id === wantedId);
+      if (wanted) {
+        setSelectedId(wanted.id);
+        instance.jumpTo({ center: [wanted.longitude, wanted.latitude], zoom: 14 });
+      } else if (upcoming.length > 0) {
+        const all = new maplibregl.LngLatBounds();
+        upcoming.forEach((event) => all.extend([event.longitude, event.latitude]));
+        instance.fitBounds(all, { padding: { top: 130, bottom: window.innerHeight * 0.45, left: 60, right: 60 }, maxZoom: 14, animate: false });
       }
-    } catch (error) {
-      console.error(error);
-      setMessage("Failed to search location.");
+      viewChanged();
+      setMap(instance);
+    }
+
+    start();
+    return () => {
+      cancelled = true;
+      instance?.remove();
+    };
+  }, []);
+
+  const shown = events.filter((event) => category === "All" || event.category === category);
+  const inView = shown
+    .filter((event) => !bounds || bounds.contains([event.longitude, event.latitude]))
+    .sort((a, b) => new Date(a.start_time) - new Date(b.start_time));
+  const openEvent = events.find((event) => event.id === openId);
+
+  function openTicket(event) {
+    setSelectedId(event.id);
+    setOpenId(event.id);
+  }
+
+  async function handleSearch(e) {
+    e.preventDefault();
+    setMessage("");
+    if (!query.trim() || !map) return;
+    try {
+      const response = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(query)}`);
+      if (!response.ok) throw new Error();
+      const [place] = await response.json();
+      if (!place) return setMessage("No place found with that name.");
+      map.flyTo({ center: [Number(place.lon), Number(place.lat)], zoom: 14 });
+    } catch {
+      setMessage("Search isn't working right now. Try again in a moment.");
     }
   }
 
-  function handleUseMyLocation() {
+  // The position stays in this browser. It is never sent to Loop.
+  function handleLocate() {
     setMessage("");
-    if (!navigator.geolocation) {
-      setMessage("Geolocation is not supported by your browser.");
-      return;
-    }
-
+    if (!navigator.geolocation) return setMessage("This browser can't share your location.");
     navigator.geolocation.getCurrentPosition(
-      (position) => {
-        const { latitude, longitude } = position.coords;
-        if (!mapRef.current) return;
-        mapRef.current.flyTo({ center: [longitude, latitude], zoom: 14, essential: true });
+      ({ coords }) => {
+        if (!map) return;
+        const position = [coords.longitude, coords.latitude];
+        const rings = [5, 20].map((minutes) => ({ minutes, line: walkingRing(position, minutes) }));
 
-        const el = document.createElement("div");
-        el.className = "location-marker";
-        new maplibregl.Marker({ element: el })
-          .setLngLat([longitude, latitude])
-          .setPopup(
-            new maplibregl.Popup({ offset: 18, closeButton: false, className: "loop-popup" })
-              .setDOMContent(buildLocationPopup("You are here"))
-          )
-          .addTo(mapRef.current);
+        locationMarkersRef.current.forEach((marker) => marker.remove());
+        const dot = document.createElement("div");
+        dot.className = "location-marker";
+        locationMarkersRef.current = [
+          new maplibregl.Marker({ element: dot }).setLngLat(position).addTo(map),
+          ...rings.map(({ minutes, line }) => {
+            const label = document.createElement("div");
+            label.className = "ring-label";
+            label.textContent = `${minutes} min`;
+            label.title = `About ${minutes} minutes on foot`;
+            return new maplibregl.Marker({ element: label }).setLngLat(line.geometry.coordinates[0]).addTo(map);
+          }),
+        ];
+
+        const data = { type: "FeatureCollection", features: rings.map(({ line }) => line) };
+        if (map.getSource("walk")) {
+          map.getSource("walk").setData(data);
+        } else {
+          map.addSource("walk", { type: "geojson", data });
+          map.addLayer({ id: "walk", type: "line", source: "walk", paint: { "line-color": "#8b6b4c", "line-opacity": 0.6, "line-width": 2.5 } });
+        }
+        map.flyTo({ center: position, zoom: 14 });
       },
-      () => setMessage("Unable to retrieve your location.")
+      () => setMessage("Your location isn't available. Check your browser's location permission.")
     );
   }
 
   return (
-    <main className="min-h-screen bg-background px-4 pb-32 pt-9">
-      <div className="mx-auto max-w-7xl">
-        <div className="mb-7">
-          <div className="mb-2 flex items-center gap-2 text-sm font-bold text-brand-700"><MapPinned size={16} /> Loop map</div>
-          <h1 className="text-4xl font-extrabold tracking-tight text-zinc-900">See what&apos;s nearby</h1>
-          <p className="mt-2 text-zinc-500">Pins are plans. Click one and see if it&apos;s worth the trip.</p>
-        </div>
+    <main className="fixed inset-0 overflow-hidden bg-background lg:top-18">
+      <h1 className="sr-only">Events near you</h1>
+      <div className="map-shell absolute inset-0 lg:left-[25rem]"><div ref={containerRef} className="h-full w-full" /></div>
 
-        <div className="mb-5 flex flex-col gap-3 md:flex-row">
-          <form onSubmit={handleGeocodeSearch} className="flex flex-1 gap-2">
-            <div className="relative flex-1">
-              <Search size={17} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400" />
-              <input type="text" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder="Search a neighborhood, venue, or address" className="field field-icon" />
-            </div>
-            <button type="submit" className="rounded-xl bg-brand-700 px-5 py-3 text-sm font-bold text-white transition hover:bg-brand-800">Search</button>
-          </form>
-
-          <button onClick={handleUseMyLocation} className="inline-flex items-center justify-center gap-2 rounded-xl border border-zinc-300 bg-white px-5 py-3 text-sm font-bold text-zinc-700 transition hover:bg-zinc-100">
-            <LocateFixed size={17} />
-            Use my location
-          </button>
-        </div>
-
-        {message && <p className="mb-4 text-sm text-red-700">{message}</p>}
-        {loading && <p className="mb-4 text-sm text-zinc-500">Loading events...</p>}
-
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1fr_330px]">
-          <div className="map-shell overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-[0_12px_35px_rgba(24,24,27,0.08)]">
-            <div ref={mapContainer} className="h-[72vh] w-full" />
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-10 p-3 lg:left-[26rem]">
+        <div className="mx-auto max-w-xl">
+          <div className="pointer-events-auto flex gap-2">
+            <form onSubmit={handleSearch} role="search" className="relative min-w-0 flex-1">
+              <Search size={20} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-white" />
+              <input type="search" aria-label="Search for a place" enterKeyHint="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="search for a place" className="h-12 w-full rounded-full bg-ink-900 pl-12 pr-4 text-white placeholder:text-white/85" />
+            </form>
+            <button onClick={handleLocate} aria-label="Go to my location" className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-ink-900 text-white transition hover:bg-ink-700"><Navigation size={20} fill="currentColor" /></button>
           </div>
-
-          <aside className="h-[72vh] overflow-y-auto rounded-2xl border border-zinc-200 bg-background px-4 pb-4">
-            <div className="sticky top-0 z-10 mb-3 bg-gradient-to-b from-background via-background to-transparent pb-4 pt-5">
-              <p className="text-xs font-black uppercase tracking-[0.14em] text-brand-700">Nearby</p>
-              <h2 className="mt-1 text-xl font-extrabold text-zinc-900">{events.length} events</h2>
-            </div>
-
-            {events.length === 0 ? (
-              <p className="p-3 text-sm text-zinc-500">No events found.</p>
-            ) : (
-              <div className="space-y-3">
-                {events.map((event) => (
-                  <button
-                    key={event.id}
-                    onClick={() => focusEvent(event)}
-                    className={`w-full rounded-xl border p-4 text-left transition ${
-                      selectedEventId === event.id
-                        ? "border-brand-300 bg-brand-50"
-                        : "border-zinc-200 bg-white hover:border-zinc-300"
-                    }`}
-                  >
-                    <div className="flex items-start gap-3">
-                      <div className="rounded-lg bg-brand-100 px-2.5 py-2 text-center text-brand-700">
-                        <div className="text-[9px] font-black uppercase">{new Date(event.start_time).toLocaleDateString([], { month: "short" })}</div>
-                        <div className="text-lg font-black leading-none">{new Date(event.start_time).getDate()}</div>
-                      </div>
-                      <div className="min-w-0">
-                        <h3 className="truncate font-bold text-zinc-900">{event.title}</h3>
-                        <p className="mt-1 truncate text-xs text-zinc-500">{event.location_name}</p>
-                        <p className="mt-2 line-clamp-2 text-xs leading-5 text-zinc-500">{event.description || "No description provided."}</p>
-                      </div>
-                    </div>
-                  </button>
-                ))}
-              </div>
-            )}
-          </aside>
+          {message && <p role="alert" className="pointer-events-auto mt-2 rounded-2xl bg-white px-4 py-3 text-sm font-medium text-red-700 shadow-lg">{message}</p>}
         </div>
       </div>
+
+      <div className="absolute inset-x-0 bottom-0 z-10 lg:inset-y-0 lg:left-0 lg:right-auto lg:flex lg:w-[25rem] lg:flex-col lg:bg-white">
+        <CategoryChips value={category} onChange={setCategory} className="px-3 pb-2.5 lg:order-1 lg:flex-wrap lg:px-5 lg:pt-5" />
+        <div className="no-scrollbar max-h-[40dvh] overflow-y-auto rounded-t-[1.75rem] bg-white pb-24 pt-5 lg:order-2 lg:max-h-none lg:flex-1 lg:rounded-none lg:pb-6 lg:pt-3">
+          <section aria-label="Events in this area">
+            <h2 className="headline px-5 text-lg font-extrabold">{loading ? "Looking around…" : inView.length === 0 ? "Nothing here yet" : "Happening around here"}</h2>
+            {!loading && inView.length === 0 && <p className="px-5 pt-1 text-sm text-ink-500">{shown.length > 0 ? "Zoom out or move the map to find more." : "Tap create to put the first one on the map."}</p>}
+            <ul className="no-scrollbar flex gap-3 overflow-x-auto px-5 py-3 lg:flex-col">
+              {inView.map((event) => (
+                <li key={event.id} className="w-60 shrink-0 lg:w-full">
+                  <EventTile event={event} selected={selectedId === event.id} status={event.is_attending ? "You're going" : null} onOpen={() => openTicket(event)} />
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          {!loading && (
+            <section aria-label="Your friends" className="pt-3">
+              <h2 className="headline px-5 text-lg font-extrabold">Your people</h2>
+              <ul className="no-scrollbar flex gap-4 overflow-x-auto px-5 pt-3">
+                {friends.map((friend) => (
+                  <li key={friend.id} className="w-16 text-center text-sm"><FriendOval id={friend.id} name={friend.name} /><span className="mt-1.5 block truncate">{friend.name}</span></li>
+                ))}
+                <li className="w-16 text-center text-sm"><Link href="/add-friend" className="block rounded-2xl"><span aria-hidden className="grid h-20 w-16 place-items-center rounded-full bg-ink-100 text-2xl">+</span><span className="mt-1.5 block">add</span></Link></li>
+              </ul>
+            </section>
+          )}
+        </div>
+      </div>
+
+      {map && shown.map((event) => <EventMarker key={event.id} map={map} event={event} selected={selectedId === event.id} onSelect={() => openTicket(event)} />)}
+
+      {openEvent && (
+        <EventDetails
+          event={openEvent}
+          isOwner={openEvent.creator_user_id === currentUserId}
+          showMapLink={false}
+          onClose={() => setOpenId(null)}
+          onChange={(updated) => setEvents((list) => list.map((event) => (event.id === updated.id ? updated : event)))}
+        />
+      )}
     </main>
   );
 }

@@ -61,7 +61,7 @@ def send_event_invite(event_id: int, invite: schemas.EventInviteCreate, current_
         "created_at": event_invite.created_at,
         "event_title": event.title,
         "creator_user_id": current_user.id,
-        "creator_email": current_user.email,
+        "creator_name": current_user.name,
     }
 
 
@@ -82,7 +82,7 @@ def get_received_invites(current_user: models.User = Depends(get_current_user), 
             "created_at": invite.created_at,
             "event_title": invite.event.title,
             "creator_user_id": invite.event.creator_user_id,
-            "creator_email": invite.event.creator.email,
+            "creator_name": invite.event.creator.name,
         })
     return results
 
@@ -111,7 +111,7 @@ def accept_event_invite(invite_id: int, current_user: models.User = Depends(get_
         "created_at": invite.created_at,
         "event_title": invite.event.title,
         "creator_user_id": invite.event.creator_user_id,
-        "creator_email": invite.event.creator.email,
+        "creator_name": invite.event.creator.name,
     }
 
 

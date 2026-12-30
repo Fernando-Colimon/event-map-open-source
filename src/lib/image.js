@@ -1,5 +1,5 @@
 const BANNER_WIDTH = 1200;
-const BANNER_HEIGHT = 480;
+const BANNER_HEIGHT = 750;
 
 /** Crop an image file to the banner shape and shrink it, so uploads stay small. */
 export async function prepareBanner(file) {
@@ -26,4 +26,11 @@ export async function prepareBanner(file) {
   const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.82));
   if (!blob) throw new Error("That image couldn't be processed.");
   return blob;
+}
+
+/** One of Loop's own cover images, ready to upload as an event's image. */
+export async function fetchCover(url) {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error("That cover couldn't be loaded.");
+  return response.blob();
 }

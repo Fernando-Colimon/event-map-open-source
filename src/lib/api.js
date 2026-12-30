@@ -172,3 +172,10 @@ export const declineEventInvite = (inviteId) =>
     method: "POST",
     fallbackMessage: "Failed to decline invite",
   });
+
+export const updateMyName = (name) =>
+  request("/users/me", {
+    method: "PATCH",
+    body: { name },
+    fallbackMessage: "Failed to change your name",
+  });

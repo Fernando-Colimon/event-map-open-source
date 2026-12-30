@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { loginUser } from "@/lib/api";
 import Link from "next/link";
-import { ArrowRight, MapPinned } from "lucide-react";
+import AuthPoster from "@/components/AuthPoster";
 
 export default function LoginPage() {
   const [formData, setFormData] = useState({ email: "", password: "" });
@@ -22,60 +22,32 @@ export default function LoginPage() {
       const result = await loginUser(formData);
       localStorage.removeItem("token");
       localStorage.removeItem("currentUserId");
-      document.cookie = `token=${result.access_token}; path=/; max-age=3600; SameSite=Lax${
-        window.location.protocol === "https:" ? "; Secure" : ""
-      }`;
       localStorage.setItem("token", result.access_token);
       localStorage.setItem("currentUserId", String(result.user_id));
-      window.location.href = "/events";
+      window.location.href = "/map";
     } catch (error) {
-      setMessage(`Error: ${error.message || "Failed to sign in"}`);
+      setMessage(error.message || "Failed to sign in");
     } finally {
       setLoading(false);
     }
   }
 
   return (
-    <main className="min-h-screen bg-background px-4 py-12">
-      <div className="mx-auto grid max-w-5xl overflow-hidden rounded-[1.75rem] border border-zinc-200 bg-white shadow-[0_18px_50px_rgba(24,24,27,0.08)] md:grid-cols-[0.9fr_1.1fr]">
-        <div className="hidden brand-gradient p-10 text-white md:flex md:flex-col md:justify-between">
-          <Link href="/" className="flex items-center gap-2.5 font-extrabold"><MapPinned size={20} /> Loop</Link>
-          <div>
-            <p className="text-3xl font-extrabold tracking-tight">Good plans are closer than you think.</p>
-            <p className="mt-3 text-sm leading-6 text-white/80">Sign in to get back to your map, events, and friends.</p>
-          </div>
+    <AuthPoster title="Good plans are closer than you think.">
+      <h1 className="headline text-4xl font-extrabold text-ink-900">Welcome back</h1>
+      <form onSubmit={handleSubmit} className="mt-7 space-y-5">
+        <div>
+          <label htmlFor="email" className="mb-1.5 block text-sm font-semibold text-ink-700">Email</label>
+          <input id="email" type="email" name="email" autoComplete="email" placeholder="you@example.com" value={formData.email} onChange={handleChange} className="field" required />
         </div>
-
-        <div className="p-7 sm:p-10">
-          <Link href="/" className="mb-8 inline-flex items-center gap-2 text-sm font-extrabold text-zinc-900 md:hidden"><MapPinned size={18} /> Loop</Link>
-          <p className="text-sm font-bold text-brand-700">Welcome back</p>
-          <h1 className="mt-1 text-3xl font-extrabold tracking-tight text-zinc-900">Sign in</h1>
-          <p className="mt-2 text-sm text-zinc-500">Pick up where you left off.</p>
-
-          <form onSubmit={handleSubmit} className="mt-8 space-y-5">
-            <div>
-              <label className="mb-2 block text-sm font-semibold text-zinc-700">Email</label>
-              <input type="email" name="email" placeholder="you@example.com" value={formData.email} onChange={handleChange} className="field" required />
-            </div>
-            <div>
-              <label className="mb-2 block text-sm font-semibold text-zinc-700">Password</label>
-              <input type="password" name="password" placeholder="Your password" value={formData.password} onChange={handleChange} className="field" required />
-            </div>
-
-            {message && <p className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{message}</p>}
-
-            <button type="submit" disabled={loading} className="group flex w-full items-center justify-center gap-2 rounded-xl bg-brand-700 px-5 py-3.5 font-bold text-white transition hover:bg-brand-800 disabled:opacity-50">
-              {loading ? "Signing in..." : "Continue"}
-              {!loading && <ArrowRight size={18} className="transition-transform group-hover:translate-x-1" />}
-            </button>
-          </form>
-
-          <div className="mt-6 border-t border-zinc-200 pt-6 text-center">
-            <p className="text-sm text-zinc-500">New to Loop?</p>
-            <Link href="/register" className="mt-2 inline-flex rounded-lg border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-800 transition hover:bg-zinc-100">Create an account</Link>
-          </div>
+        <div>
+          <label htmlFor="password" className="mb-1.5 block text-sm font-semibold text-ink-700">Password</label>
+          <input id="password" type="password" name="password" autoComplete="current-password" placeholder="Your password" value={formData.password} onChange={handleChange} className="field" required />
         </div>
-      </div>
-    </main>
+        {message && <p role="alert" className="rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-700">{message}</p>}
+        <button type="submit" disabled={loading} className="w-full rounded-full bg-ink-900 px-5 py-3.5 font-bold text-white transition hover:bg-ink-700 disabled:opacity-50">{loading ? "Signing in…" : "Sign in"}</button>
+      </form>
+      <p className="mt-7 text-ink-600">New to Loop? <Link href="/register" className="font-bold text-cobalt-700 hover:underline">Create an account</Link></p>
+    </AuthPoster>
   );
 }

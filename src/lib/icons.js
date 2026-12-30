@@ -1,0 +1,35 @@
+import {
+  Beer, Bike, BookOpen, Camera, Clapperboard, Coffee, Dices, Dog, Dumbbell, Gamepad2, Heart, Mic, Mountain, Music,
+  Palette, PartyPopper, Pizza, ShoppingBag, Sparkles, Star, Tent, TreePine, Trophy, Users, Utensils, Waves, Wine,
+} from "lucide-react";
+
+// Keep the keys in sync with EventIcon in api/schemas.py.
+export const eventIcons = {
+  music: { label: "Music", icon: Music },
+  mic: { label: "Open mic", icon: Mic },
+  party: { label: "Party", icon: PartyPopper },
+  coffee: { label: "Coffee", icon: Coffee },
+  food: { label: "Food", icon: Utensils },
+  pizza: { label: "Pizza", icon: Pizza },
+  drinks: { label: "Drinks", icon: Wine },
+  beer: { label: "Beer", icon: Beer },
+  market: { label: "Market", icon: ShoppingBag },
+  art: { label: "Art", icon: Palette },
+  camera: { label: "Photos", icon: Camera },
+  film: { label: "Film", icon: Clapperboard },
+  book: { label: "Books", icon: BookOpen },
+  games: { label: "Video games", icon: Gamepad2 },
+  dice: { label: "Board games", icon: Dices },
+  tree: { label: "Nature", icon: TreePine },
+  tent: { label: "Camping", icon: Tent },
+  mountain: { label: "Hiking", icon: Mountain },
+  bike: { label: "Cycling", icon: Bike },
+  waves: { label: "Water", icon: Waves },
+  gym: { label: "Fitness", icon: Dumbbell },
+  trophy: { label: "Sports", icon: Trophy },
+  dog: { label: "Dogs", icon: Dog },
+  people: { label: "Meetup", icon: Users },
+  heart: { label: "Charity", icon: Heart },
+  sparkles: { label: "Special", icon: Sparkles },
+  star: { label: "Star", icon: Star },
+};

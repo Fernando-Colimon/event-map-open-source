@@ -1,18 +1,19 @@
-import { Camera, Dumbbell, Music, Palette, Sparkles, TreePine, Users, Utensils } from "lucide-react";
-
 // Keep the labels in sync with EventCategory in api/schemas.py.
-// "gradient" and "icon" make up the default banner of events without an image.
+// "icon" is a key of src/lib/icons.js. "color" and "shape" make the map sticker,
+// The default event image is public/event-covers/<label in lowercase>.webp.
 export const categories = [
-  { label: "Outdoor", icon: TreePine, gradient: "from-[#2ecc71] to-[#1b7a43]" },
-  { label: "Music", icon: Music, gradient: "from-[#9b59b6] to-[#5b2c83]" },
-  { label: "Food", icon: Utensils, gradient: "from-[#e74c3c] to-[#a93226]" },
-  { label: "Sports", icon: Dumbbell, gradient: "from-[#3498db] to-[#1f618d]" },
-  { label: "Art", icon: Palette, gradient: "from-[#ec5f94] to-[#a3265b]" },
-  { label: "Social", icon: Users, gradient: "from-[#ff6b35] to-[#c2410c]" },
-  { label: "Photo", icon: Camera, gradient: "from-[#48647f] to-[#22313f]" },
-  { label: "Other", icon: Sparkles, gradient: "from-[#f5a623] to-[#b9770e]" },
+  { label: "Outdoor", icon: "tree", color: "#4d8a31", shape: "scallop" },
+  { label: "Music", icon: "music", color: "#8f1f7c", shape: "square" },
+  { label: "Food", icon: "food", color: "#d93a3a", shape: "ring" },
+  { label: "Sports", icon: "trophy", color: "#0f47db", shape: "ring" },
+  { label: "Art", icon: "art", color: "#d0387f", shape: "scallop" },
+  { label: "Social", icon: "party", color: "#1d6b57", shape: "square" },
+  { label: "Photo", icon: "camera", color: "#0e7490", shape: "ring" },
+  { label: "Other", icon: "sparkles", color: "#7a5a3e", shape: "scallop" },
 ];
 
 export function getCategory(label) {
   return categories.find((category) => category.label === label) ?? categories[categories.length - 1];
 }
+
+export const coverUrl = (label) => `/event-covers/${getCategory(label).label.toLowerCase()}.webp`;

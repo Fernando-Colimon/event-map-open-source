@@ -11,6 +11,11 @@ router = APIRouter(
 )
 
 
+def public_profile(user: models.User, viewer: models.User) -> dict:
+    """What `viewer` may see of `user`. Emails stay private."""
+    return {"id": user.id, "name": user.name, "email": user.email if user.id == viewer.id else None}
+
+
 def can_view_user(user_id: int, current_user: models.User, db: Session) -> bool:
     """Users may see themselves, their friends, and people with a pending request between them."""
     if user_id == current_user.id:
@@ -33,13 +38,20 @@ def can_view_user(user_id: int, current_user: models.User, db: Session) -> bool:
     return pending_request is not None
 
 
+@router.patch("/me", response_model=schemas.UserResponse)
+def update_me(changes: schemas.UserUpdate, current_user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
+    current_user.display_name = changes.name
+    db.commit()
+    return public_profile(current_user, current_user)
+
+
 @router.get("/{user_id}", response_model=schemas.UserResponse)
 def get_user(user_id: int, current_user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
     user = db.query(models.User).filter(models.User.id == user_id).first()
     # Same response either way, so IDs can't be probed
     if not user or not can_view_user(user_id, current_user, db):
         raise HTTPException(status_code=404, detail="User not found")
-    return user
+    return public_profile(user, current_user)
 
 @router.get("/{user_id}/friends", response_model=list[schemas.UserResponse])
 def get_friends(user_id: int, current_user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
@@ -57,4 +69,4 @@ def get_friends(user_id: int, current_user: models.User = Depends(get_current_us
     ]
 
     friends = db.query(models.User).filter(models.User.id.in_(friend_ids)).all()
-    return friends
+    return [public_profile(friend, current_user) for friend in friends]
